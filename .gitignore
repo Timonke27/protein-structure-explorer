@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# IDE
+.vscode/
+
+# Data files
+*.pdb
+*.cif
+
+# Outputs
+output/
