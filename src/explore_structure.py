@@ -1,4 +1,3 @@
-#%%
 from Bio.PDB import PDBParser
 
 # file path to the PDB file
@@ -33,7 +32,6 @@ for model in models:
                 # print atom details
                 print(f"  Atom: {atom.name} (Coordinates: {atom.coord})")
 
-# %%
 def load_pdb_structure(file_path = str, id = str):
     """
     Load a PDB structure from a file and return the structure object
@@ -49,7 +47,7 @@ def load_pdb_structure(file_path = str, id = str):
     structure = parser.get_structure(id, file_path)
 
     return structure
-# %%
+
 def summarize_structure(structure):
     """
     Summarize the structure by returning a list with the number of models, chains, residues and atoms
