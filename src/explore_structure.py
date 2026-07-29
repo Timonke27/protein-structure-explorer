@@ -7,30 +7,30 @@ file_path = "C:/users/timon/Projects/protein-structure-explorer/data/raw/1crn.pd
 parser = PDBParser()
 structure = parser.get_structure("1crn", file_path)
 
-# get all models from the structure - 1crn.pdb contains only one model
-models = list(structure.get_models())
-models
+# # get all models from the structure - 1crn.pdb contains only one model
+# models = list(structure.get_models())
+# models
 
-# iterate over models
-# PDB hierarchy: Structure > Model > Chain > Residue > Atom
-for model in models:
-    print(f"Model ID: {model.id}")
+# # iterate over models
+# # PDB hierarchy: Structure > Model > Chain > Residue > Atom
+# for model in models:
+#     print(f"Model ID: {model.id}")
 
-    # get all chains from the model
-    chains = list(model.get_chains())
-    for chain in chains:
-        print(f" Chain ID: {chain.id}")
+#     # get all chains from the model
+#     chains = list(model.get_chains())
+#     for chain in chains:
+#         print(f" Chain ID: {chain.id}")
 
-        # get all residues from the chain
-        residues = list(chain.get_residues())
-        for residue in residues:
-            print(f" Residue: {residue.resname} (ID: {residue.id})")
+#         # get all residues from the chain
+#         residues = list(chain.get_residues())
+#         for residue in residues:
+#             print(f" Residue: {residue.resname} (ID: {residue.id})")
 
-            # get all atoms from the residue
-            atoms = list(residue.get_atoms())
-            for atom in atoms:
-                # print atom details
-                print(f"  Atom: {atom.name} (Coordinates: {atom.coord})")
+#             # get all atoms from the residue
+#             atoms = list(residue.get_atoms())
+#             for atom in atoms:
+#                 # print atom details
+#                 print(f"  Atom: {atom.name} (Coordinates: {atom.coord})")
 
 def load_pdb_structure(file_path = str, id = str):
     """
@@ -75,15 +75,46 @@ def summarize_structure(structure):
     atoms = list(structure.get_atoms())
     n_atoms = len(atoms)
 
-    # create AA sequence from residues
+    # create 3 letter AA sequence from residues
+    aa3_sequence = []
+    for residue in residues:
+        aa3_sequence.append(residue.resname)
+        
+    # create 1 letter code sequence from residues
+    AA3_to_AA1 = {
+        'ALA': 'A', 'CYS': 'C', 'ASP': 'D', 'GLU': 'E', 'PHE': 'F',
+        'GLY': 'G', 'HIS': 'H', 'ILE': 'I', 'LYS': 'K', 'LEU': 'L',
+        'MET': 'M', 'ASN': 'N', 'PRO': 'P', 'GLN': 'Q', 'ARG': 'R',
+        'SER': 'S', 'THR': 'T', 'VAL': 'V', 'TRP': 'W', 'TYR': 'Y'
+    }
     
+    aa1_sequence = "".join(AA3_to_AA1[aa] for aa in aa3_sequence)
+    
+    # get all unique chain ids from chains
+    chain_ids = list(set(chain.id for chain in chains))
+    
+    # get residue composition
+    residue_composition = {}
+    
+    for aa in aa3_sequence:
+        if aa in residue_composition:
+            residue_composition[aa] += 1
+        else:
+            residue_composition[aa] = 1
 
     # create a summary dictionary
     structure_summary = {
         "pdb_id": structure.id,
         "n_models": n_models,
         "n_chains": n_chains,
+        "chain_ids": chain_ids,
         "n_residues": n_residues,
-        "n_atoms": n_atoms
+        "aa3_sequence": aa3_sequence,
+        "aa1_sequence": aa1_sequence,
+        "residue_composition": residue_composition,
+        "n_atoms": n_atoms, 
     }
     
+    return structure_summary
+    
+structure_summary = summarize_structure(structure)
