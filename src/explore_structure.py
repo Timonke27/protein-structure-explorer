@@ -34,3 +34,30 @@ for model in models:
                 print(f"  Atom: {atom.name} (Coordinates: {atom.coord})")
 
 # %%
+def load_pdb_structure(file_path = str, id = str):
+    """
+    Load a PDB structure from a file and return the structure object
+    
+    Parameters:
+    file_path (str): The path to the PDB file.
+    id (str): The ID for the structure.
+    
+    Returns:
+    structure (Bio.PDB.PDBParser.PDBParser.get_structure): The parsed PDB structure object.
+    """
+    parser = PDBParser()
+    structure = parser.get_structure(id, file_path)
+
+    return structure
+# %%
+def summarize_structure(structure):
+    """
+    Summarize the structure by returning a list with the number of models, chains, residues and atoms
+
+    Parameters: 
+    structure (Bio.PDB.PDBParser.PDBParser.get_structure): The parsed PDB structure object.
+
+    Returns:
+    structure_summary (list): A list containing the number of models, chains, residues and atoms.
+    """
+    
