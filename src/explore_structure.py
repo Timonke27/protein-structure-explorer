@@ -56,8 +56,36 @@ def summarize_structure(structure):
 
     Parameters: 
     structure (Bio.PDB.PDBParser.PDBParser.get_structure): The parsed PDB structure object.
-
+    
     Returns:
-    structure_summary (list): A list containing the number of models, chains, residues and atoms.
+    structure_summary (dict): A dictionary containing the number of models, chains, residues and atoms.
     """
+
+    # get all models from the structure
+    models = list(structure.get_models())
+    n_models = len(models)
+
+    # get all chains from the structure
+    chains = list(structure.get_chains())
+    n_chains = len(chains)
+
+    # get all residues from the structure
+    residues = list(structure.get_residues())
+    n_residues = len(residues)
+
+    # get all atoms from the structure
+    atoms = list(structure.get_atoms())
+    n_atoms = len(atoms)
+
+    # create AA sequence from residues
+    
+
+    # create a summary dictionary
+    structure_summary = {
+        "pdb_id": structure.id,
+        "n_models": n_models,
+        "n_chains": n_chains,
+        "n_residues": n_residues,
+        "n_atoms": n_atoms
+    }
     
