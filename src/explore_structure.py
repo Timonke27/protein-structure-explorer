@@ -144,3 +144,45 @@ def summarize_structure(structure):
     )
     
     return structure_summary
+
+def generate_report(structure_summary):
+
+    """ 
+    Generate a report txt file summarizing the structure information containted in the StructureSummary object.
+
+    Parameters
+    ----------
+    structure_summary: StructureSummary
+        StructureSummary object containing structural information. 
+
+    Returns
+    -------
+    report: txt file
+        A report txt file summarizing the structure information.
+    """
+
+    with open(f"C:/Users/timon/Projects/protein-structure-explorer/output/{structure_summary.pdb_id}_structure_summary.txt", "w") as report:
+    
+        report.write(f"{'='*50}\n"
+                     f"Protein Structure Summary\n"
+                     f"{'='*50}\n\n"
+                     f"{'PDB ID:':<20}{structure_summary.pdb_id}\n\n"
+                     f"{'Models:':<20}{structure_summary.n_models}\n"
+                     f"{'Chains:':<20}{structure_summary.n_chains} ({', '.join(structure_summary.chain_ids)})\n\n"
+                     f"{'Residues:':<20}{structure_summary.n_residues}\n"
+                     f"{'Atoms:':<20}{structure_summary.n_atoms}\n\n"
+                     f"Sequence (1-letter):\n"
+                     f"{structure_summary.aa1_sequence}\n\n"
+                     f"Residue composition:\n"
+                     )
+        
+        for aa, count in sorted(structure_summary.residue_composition.items()):
+            report.write(f"{aa:<3} : {count:>2}\n")
+
+# # test
+# file_path = "C:/Users/timon/Prsojects/protein-structure-explorer/data/raw/1crn.pdb"
+# structure_id = "1crn"
+
+# structure = load_pdb_structure(file_path, structure_id)
+# structure_summary = summarize_structure(structure)
+# generate_report(structure_summary)
