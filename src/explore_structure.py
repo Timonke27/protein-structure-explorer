@@ -1,5 +1,6 @@
 # imports
 from Bio.PDB import PDBParser
+import pandas as pd
 
 # classes
 class StructureSummary:
@@ -145,6 +146,41 @@ def summarize_structure(structure):
     
     return structure_summary
 
+def extract_atom_coordinates(structure):
+    
+    """
+    Extract the 3D coordinates of all atoms in the structure and return a pandas DataFrame containing the atom information and coordinates.
+
+    Parameters
+    ----------
+    structure: Bio.PDB.Structure.Structure
+        Parsed PDB structure object.
+
+    Returns
+    -------
+    df: pandas.DataFrame
+        A DataFrame containing the atom information and coordinates.
+    """
+    
+    data = []
+    
+    # loop through all atoms and extract their informaiton
+    for atom in structure.get_atoms():
+        data.append({
+            "model" : atom.get_parent().get_parent().get_parent().get_id(),
+            "chain" : atom.get_parent().get_parent().get_id(),
+            "residue_id" : atom.get_parent().get_id(),
+            "residue_name" : atom.get_parent().get_resname(),
+            "atom_name" : atom.get_name(), 
+            "x" : atom.get_coord()[0],
+            "y" : atom.get_coord()[1],
+            "z" : atom.get_coord()[2],
+            })
+        
+    df = pd.DataFrame(data)
+    
+    return df
+
 def generate_report(structure_summary):
 
     """ 
@@ -178,11 +214,13 @@ def generate_report(structure_summary):
         
         for aa, count in sorted(structure_summary.residue_composition.items()):
             report.write(f"{aa:<3} : {count:>2}\n")
-
+            
 # # test
-# file_path = "C:/Users/timon/Prsojects/protein-structure-explorer/data/raw/1crn.pdb"
+# file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
 # structure_id = "1crn"
 
 # structure = load_pdb_structure(file_path, structure_id)
 # structure_summary = summarize_structure(structure)
 # generate_report(structure_summary)
+
+# df = extract_atom_coordinates(structure)
