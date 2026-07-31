@@ -1,6 +1,7 @@
 # imports
+import os
 from Bio.PDB.Structure import Structure
-from src.explore_structure import load_pdb_structure
+import src.explore_structure as es
 
 # test 1: Does load_pdb_structure return a Structure object?
 def test_load_pdb_structure():
@@ -14,7 +15,54 @@ def test_load_pdb_structure():
     structure_id = "1crn"
 
     # Act
-    structure = load_pdb_structure(file_path, structure_id)
+    structure = es.load_pdb_structure(file_path, structure_id)
 
     # Assert
     assert isinstance(structure, Structure)
+    
+# test 2: Does summarize_structure return an object with the correct content?
+def test_summarize_structure_content():
+    
+    """
+    Test that a report is generated and contains the correct information.
+    """
+    
+    # Arrange
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+    output_path = "C:/Users/timon/Projects/protein-structure-explorer/output/1crn_structure_summary.txt"
+    structure_id = "1crn"
+    
+    structure = es.load_pdb_structure(file_path, structure_id)
+    
+    # Act
+    structure_summary = es.summarize_structure(structure)
+    
+    # Assert
+    assert structure_summary.pdb_id == "1crn"
+    assert structure_summary.n_models == 1
+    assert structure_summary.n_chains == 1
+    assert structure_summary.n_residues == 46
+    assert structure_summary.n_atoms == 327
+    assert len(structure_summary.aa1_sequence) == structure_summary.n_residues
+
+# test 3: Does generate_report return a txt file at the correct location?
+def test_generate_report_location():
+
+    """
+    Test that a report is generated and saved to the correct location.
+    """
+
+    # Arrange
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+    output_path = "C:/Users/timon/Projects/protein-structure-explorer/output/1crn_structure_summary.txt"
+    structure_id = "1crn"
+    
+    structure = es.load_pdb_structure(file_path, structure_id)
+    structure_summary = es.summarize_structure(structure)
+
+    # Act
+    es.generate_report(structure_summary)
+
+    # Assert
+    assert os.path.exists(output_path)
+    
