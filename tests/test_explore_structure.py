@@ -107,3 +107,25 @@ def test_get_ca_coordinates():
     assert type(ca_df) == pd.DataFrame
     assert ca_df.shape[0] == len(atom_df[atom_df.atom_name == "CA"])
     assert ca_df.shape[1] == 9
+
+def test_calculate_distance_matrix():
+
+    """
+    Test that calculate_distance_matrix returns a numpy array with the correct dimensions (n_CA_atoms, n_CA_atoms).
+    """
+
+    # Arrange
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+    structure_id = "1crn"
+    
+    structure = es.load_pdb_structure(file_path, structure_id)
+    atom_df = es.extract_atom_coordinates(structure)
+    ca_df = es.get_ca_coordinates(atom_df)
+
+    # Act
+    distance_matrix = es.calculate_distance_matrix(ca_df)
+
+    # Assert
+    assert type(distance_matrix) == np.ndarray
+    assert distance_matrix.shape[0] == len(ca_df)
+    assert distance_matrix.shape[1] == len(ca_df)

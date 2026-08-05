@@ -220,6 +220,18 @@ def calculate_distance(coordinates1, coordinates2):
 
     """
     Calculate the Euclidean distance between two atoms based on their 3D coordinates.
+
+    Parameters
+    ----------
+    coordinates1: numpy.ndarray
+        3D coordinates of the first atom (x, y, z).
+    coordinates2: numpy.ndarray
+        3D coordinates of the second atom (x, y, z).
+
+    Returns
+    -------
+    distance: float
+        Euclidean distance between the two atoms.
     """
     
     return np.linalg.norm(coordinates1 - coordinates2)
@@ -228,6 +240,16 @@ def get_ca_coordinates(atom_df):
     
     """
     Extract the 3D coordinates of all alpha carbon (CA) atoms in the structure and return a pandas DataFrame containing the CA atom information and coordinates.
+    
+    Parameters
+    ----------
+    atom_df: pandas.DataFrame
+        A DataFrame containing the atom information and coordinates.
+    
+    Returns
+    -------
+    ca_df: pandas.DataFrame
+        A DataFrame containing the CA atom information and coordinates.
     """
    
     ca_df = (
@@ -241,7 +263,43 @@ def get_ca_coordinates(atom_df):
         )
 
     return ca_df
-            
+
+def calculate_distance_matrix(ca_df):
+    
+    """
+    Calculate the pairwise Euclidean distance matrix between all alpha carbon (CA) atoms in the structure.
+    
+    Parameters
+    ----------
+    ca_df: pandas.DataFrame
+        A DataFrame containing the CA atom information and coordinates.
+
+    Returns
+    -------
+    distance_matrix: numpy.ndarray
+        A pairwise Euclidean distance matrix between all CA atoms.
+    """
+    
+    # extract the 3D coordinates of all CA atoms as a numpy array
+    coordinates = ca_df[["x", "y", "z"]].to_numpy()
+    
+    # initialize distance matrix
+    n_residues = len(coordinates)
+    
+    distance_matrix = np.zeros((n_residues, n_residues))
+    
+    # calculate the pairwise Euclidean distances
+    for i in range(n_residues):
+        for j in range(i+1, n_residues):
+            distance_matrix[i, j] = calculate_distance(
+                coordinates[i],
+                coordinates[j])
+
+    # make the distance matrix symmetric
+    distance_matrix += distance_matrix.T
+    
+    return distance_matrix
+    
 # # test
 # file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
 # structure_id = "1crn"
@@ -257,4 +315,6 @@ def get_ca_coordinates(atom_df):
 # distance = calculate_distance(coordinates1, coordinates2)
 
 # ca_df = get_ca_coordinates(atom_df)
+# ca_coordinates = ca_df[["x", "y", "z"]].to_numpy()
 
+# distance_matrix = calculate_distance_matrix(ca_df)
