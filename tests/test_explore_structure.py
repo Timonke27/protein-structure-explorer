@@ -129,3 +129,29 @@ def test_calculate_distance_matrix():
     assert type(distance_matrix) == np.ndarray
     assert distance_matrix.shape[0] == len(ca_df)
     assert distance_matrix.shape[1] == len(ca_df)
+
+def test_find_contacts():
+    
+    """
+    Test that find_contacts correctly identifies contacts.
+    """
+    
+    # Arrange
+    distance_matrix = np.array([
+        [0, 5, 10],
+        [5, 0, 7], 
+        [10, 7, 0]
+        ])
+    
+    # Act 
+    contacts = es.find_contacts(distance_matrix, threshold = 8.0)
+    
+    # Assert
+    assert isinstance(contacts, np.ndarray) # Check that the contacts array is a numpy array
+    assert contacts.shape == distance_matrix.shape # Check that the contacts array has the same shape as the distance matrix
+    assert contacts.dtype == bool # Check that the contacts array is of boolean type
+    assert contacts[0, 1] == True # Check that the contact is correctly identified as True
+    assert contacts[1, 2] == True # Check that the contact is correctly identified as True
+    assert contacts[0, 2] == False # Check that the contact is correctly identified as False
+    assert np.all(contacts == contacts.T)  # Check symmetry
+    assert np.all(np.diag(contacts) == False)  # Check diagonal is False

@@ -299,7 +299,33 @@ def calculate_distance_matrix(ca_df):
     distance_matrix += distance_matrix.T
     
     return distance_matrix
+
+def find_contacts(distance_matrix, threshold = 8.0):
     
+    """
+    Identify pairs of alpha carbon (CA) atoms that are in contact based on a distance threshold. By default, a threshold of 8.0 Å is used to define contacts.
+    
+    Parameters
+    ----------
+    distance_matrix: numpy.ndarray
+        A pairwise Euclidean distance matrix between all CA atoms.
+    threshold: float, optional
+        Distance threshold for defining contacts (default is 8.0 Å).
+    
+    Returns
+    -------
+    contacts: boolean numpy array
+        A boolean numpy array indicating which pairs of CA atoms are in contact (True) or not (False) based on the specified threshold.
+    """
+    
+    # fill contact matrix
+    contacts = distance_matrix < threshold
+    
+    # set diagonal to False
+    np.fill_diagonal(contacts, False)
+    
+    return contacts
+
 # # test
 # file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
 # structure_id = "1crn"
@@ -318,3 +344,5 @@ def calculate_distance_matrix(ca_df):
 # ca_coordinates = ca_df[["x", "y", "z"]].to_numpy()
 
 # distance_matrix = calculate_distance_matrix(ca_df)
+
+# contact_matrix = find_contacts(distance_matrix)
