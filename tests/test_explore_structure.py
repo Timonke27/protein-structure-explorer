@@ -3,6 +3,7 @@ import os
 from Bio.PDB.Structure import Structure
 import src.explore_structure as es
 import pandas as pd
+import numpy as np
 
 # test 1: Does load_pdb_structure return a Structure object?
 def test_load_pdb_structure():
@@ -59,18 +60,17 @@ def test_extract_atom_coordinates():
     structure = es.load_pdb_structure(file_path, structure_id)
     
     # Act
-    df = es.extract_atom_coordinates(structure)
+    atom_df = es.extract_atom_coordinates(structure)
     
     # Assert
-    assert type(df) == pd.DataFrame
-    assert df.shape[0] == len(list(structure.get_atoms()))
-    assert df.shape[1] == 8
+    assert type(atom_df) == pd.DataFrame
+    assert atom_df.shape[0] == len(list(structure.get_atoms()))
+    assert atom_df.shape[1] == 8
     
-# test 4: Does generate_report return a txt file at the correct location?
 def test_generate_report_location():
 
     """
-    Test that a report is generated and saved to the correct location.
+    Test that generate_report creates a report file in the output directory.
     """
 
     # Arrange
@@ -87,3 +87,23 @@ def test_generate_report_location():
     # Assert
     assert os.path.exists(output_path)
     
+def test_get_ca_coordinates():
+
+    """
+    Test that get_ca_coordinates returns a pandas df with the correct dimensions (n_CA_atoms, 9).
+    """
+
+    # Arrange
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+    structure_id = "1crn"
+    
+    structure = es.load_pdb_structure(file_path, structure_id)
+    atom_df = es.extract_atom_coordinates(structure)
+
+    # Act
+    ca_df = es.get_ca_coordinates(atom_df)
+
+    # Assert
+    assert type(ca_df) == pd.DataFrame
+    assert ca_df.shape[0] == len(atom_df[atom_df.atom_name == "CA"])
+    assert ca_df.shape[1] == 9

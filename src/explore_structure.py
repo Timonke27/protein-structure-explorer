@@ -1,6 +1,7 @@
 # imports
 from Bio.PDB import PDBParser
 import pandas as pd
+import numpy as np
 
 # classes
 class StructureSummary:
@@ -215,6 +216,32 @@ def generate_report(structure_summary):
         for aa, count in sorted(structure_summary.residue_composition.items()):
             report.write(f"{aa:<3} : {count:>2}\n")
             
+def calculate_distance(coordinates1, coordinates2):
+
+    """
+    Calculate the Euclidean distance between two atoms based on their 3D coordinates.
+    """
+    
+    return np.linalg.norm(coordinates1 - coordinates2)
+
+def get_ca_coordinates(atom_df):
+    
+    """
+    Extract the 3D coordinates of all alpha carbon (CA) atoms in the structure and return a pandas DataFrame containing the CA atom information and coordinates.
+    """
+   
+    ca_df = (
+        
+        # filter the atom DataFrame to only include CA atoms
+        atom_df[atom_df.atom_name == "CA"]
+        
+        # reset the index and rename old index column to "atom_index"
+        .reset_index()
+        .rename(columns={"index": "atom_index"})
+        )
+
+    return ca_df
+            
 # # test
 # file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
 # structure_id = "1crn"
@@ -223,4 +250,11 @@ def generate_report(structure_summary):
 # structure_summary = summarize_structure(structure)
 # generate_report(structure_summary)
 
-# df = extract_atom_coordinates(structure)
+# atom_df = extract_atom_coordinates(structure)
+# coordinates1 = atom_df.loc[5, ["x", "y", "z"]].to_numpy()
+# coordinates2 = atom_df.loc[17, ["x", "y", "z"]].to_numpy()
+
+# distance = calculate_distance(coordinates1, coordinates2)
+
+# ca_df = get_ca_coordinates(atom_df)
+
