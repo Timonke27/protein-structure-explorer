@@ -13,7 +13,7 @@ def test_load_pdb_structure():
     """
 
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
     structure_id = "1crn"
 
     # Act
@@ -30,7 +30,7 @@ def test_summarize_structure_content():
     """
     
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -54,7 +54,7 @@ def test_extract_atom_coordinates():
     """
     
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -74,7 +74,7 @@ def test_generate_report_location():
     """
 
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
     output_path = "C:/Users/timon/Projects/protein-structure-explorer/output/reports/1crn_structure_summary.txt"
     structure_id = "1crn"
     
@@ -94,7 +94,7 @@ def test_get_ca_coordinates():
     """
 
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -115,7 +115,7 @@ def test_calculate_distance_matrix():
     """
 
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)

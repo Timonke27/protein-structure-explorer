@@ -1,9 +1,15 @@
 # imports
+import os
 from Bio.PDB import PDBParser
+from Bio.PDB import PDBList
+from Bio.PDB.Polypeptide import is_aa
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
+
+# change wd
+os.chdir(r"C:/Users/timon/Projects/protein-structure-explorer")
 
 # classes
 class StructureSummary:
@@ -99,18 +105,16 @@ def summarize_structure(structure):
     chains = list(structure.get_chains())
     n_chains = len(chains)
 
-    # get all residues from the structure
-    residues = list(structure.get_residues())
-    n_residues = len(residues)
-
     # get all atoms from the structure
     atoms = list(structure.get_atoms())
     n_atoms = len(atoms)
 
     # create 3 letter AA sequence from residues
     aa3_sequence = []
-    for residue in residues:
-        aa3_sequence.append(residue.resname)
+    
+    for residue in structure.get_residues():
+        if is_aa(residue):
+            aa3_sequence.append(residue.resname)
         
     # create 1 letter code sequence from residues
     AA3_to_AA1 = {
@@ -120,10 +124,15 @@ def summarize_structure(structure):
         'SER': 'S', 'THR': 'T', 'VAL': 'V', 'TRP': 'W', 'TYR': 'Y'
     }
     
-    aa1_sequence = "".join(AA3_to_AA1[aa] for aa in aa3_sequence)
+    aa1_sequence = "".join(
+        AA3_to_AA1.get(aa, "X")
+        for aa in aa3_sequence)
     
     # get all unique chain ids from chains
     chain_ids = list(set(chain.id for chain in chains))
+    
+    # get residue length from AA3 sequence (excludes non-standard residues) 
+    n_residues = len(aa3_sequence)
     
     # get residue composition
     residue_composition = {}
@@ -205,11 +214,11 @@ def generate_report(structure_summary):
         report.write(f"{'='*50}\n"
                      f"Protein Structure Summary\n"
                      f"{'='*50}\n\n"
-                     f"{'PDB ID:':<20}{structure_summary.pdb_id}\n\n"
-                     f"{'Models:':<20}{structure_summary.n_models}\n"
-                     f"{'Chains:':<20}{structure_summary.n_chains} ({', '.join(structure_summary.chain_ids)})\n\n"
-                     f"{'Residues:':<20}{structure_summary.n_residues}\n"
-                     f"{'Atoms:':<20}{structure_summary.n_atoms}\n\n"
+                     f"{'PDB ID:':<30}{structure_summary.pdb_id}\n\n"
+                     f"{'Models:':<30}{structure_summary.n_models}\n"
+                     f"{'Protein chains:':<30}{structure_summary.n_chains} ({', '.join(structure_summary.chain_ids)})\n\n"
+                     f"{'Residues:':<30}{structure_summary.n_residues}\n"
+                     f"{'Atoms (non-hydrogen):':<30}{structure_summary.n_atoms}\n\n"
                      f"Sequence (1-letter):\n"
                      f"{structure_summary.aa1_sequence}\n\n"
                      f"Residue composition:\n"
@@ -375,25 +384,87 @@ def plot_contact_map(contact_matrix, pdb_id = None, save=True):
             bbox_inches="tight"
         )
 
-# test
-file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
-structure_id = "1crn"
+def download_pdb_structure(pdb_id, output_dir = "data/pdb"):
+
+    """
+    Download a PDB structure from the RCSB PDB database and save it to the specified output directory.
+
+    Parameters
+    ----------
+    pdb_id: str
+        PDB ID of the structure to download.
+    output_dir: str, optional
+        Directory where the downloaded PDB file will be saved (default is "data/pdb").
+    
+    Returns
+    -------
+    file_path: str
+        Path to the downloaded PDB file.
+    """
+
+    # create output directory if it doesn't exist
+    os.makedirs(output_dir, exist_ok=True)
+
+    # initialize PDBList object
+    pdbl = PDBList()
+    
+    # download the PDB file in PDB format
+    file_path = pdbl.retrieve_pdb_file(
+        pdb_id,
+        pdir=output_dir,
+        file_format="pdb"
+    )
+    
+    return file_path
+
+# # test
+# file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
+# structure_id = "1crn"
+
+# structure = load_pdb_structure(file_path, structure_id)
+# structure_summary = summarize_structure(structure)
+# generate_report(structure_summary)
+
+# atom_df = extract_atom_coordinates(structure)
+# coordinates1 = atom_df.loc[5, ["x", "y", "z"]].to_numpy()
+# coordinates2 = atom_df.loc[17, ["x", "y", "z"]].to_numpy()
+
+# distance = calculate_distance(coordinates1, coordinates2)
+
+# ca_df = get_ca_coordinates(atom_df)
+# ca_coordinates = ca_df[["x", "y", "z"]].to_numpy()
+
+# distance_matrix = calculate_distance_matrix(ca_df)
+
+# contact_matrix = find_contacts(distance_matrix)
+
+# plot_contact_map(contact_matrix, structure_id)
+
+
+
+
+
+
+structure_id = "4HHB"
+file_path = download_pdb_structure(structure_id)
 
 structure = load_pdb_structure(file_path, structure_id)
 structure_summary = summarize_structure(structure)
 generate_report(structure_summary)
 
-atom_df = extract_atom_coordinates(structure)
-coordinates1 = atom_df.loc[5, ["x", "y", "z"]].to_numpy()
-coordinates2 = atom_df.loc[17, ["x", "y", "z"]].to_numpy()
+# atom_df = extract_atom_coordinates(structure)
+# coordinates1 = atom_df.loc[5, ["x", "y", "z"]].to_numpy()
+# coordinates2 = atom_df.loc[17, ["x", "y", "z"]].to_numpy()
 
-distance = calculate_distance(coordinates1, coordinates2)
+# distance = calculate_distance(coordinates1, coordinates2)
 
-ca_df = get_ca_coordinates(atom_df)
-ca_coordinates = ca_df[["x", "y", "z"]].to_numpy()
+# ca_df = get_ca_coordinates(atom_df)
+# ca_coordinates = ca_df[["x", "y", "z"]].to_numpy()
 
-distance_matrix = calculate_distance_matrix(ca_df)
+# distance_matrix = calculate_distance_matrix(ca_df)
 
-contact_matrix = find_contacts(distance_matrix)
+# contact_matrix = find_contacts(distance_matrix)
 
-plot_contact_map(contact_matrix, structure_id)
+# plot_contact_map(contact_matrix, structure_id)
+
+
