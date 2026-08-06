@@ -2,6 +2,8 @@
 from Bio.PDB import PDBParser
 import pandas as pd
 import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
 
 # classes
 class StructureSummary:
@@ -198,7 +200,7 @@ def generate_report(structure_summary):
         A report txt file summarizing the structure information.
     """
 
-    with open(f"C:/Users/timon/Projects/protein-structure-explorer/output/{structure_summary.pdb_id}_structure_summary.txt", "w") as report:
+    with open(f"C:/Users/timon/Projects/protein-structure-explorer/output/reports/{structure_summary.pdb_id}_structure_summary.txt", "w") as report:
     
         report.write(f"{'='*50}\n"
                      f"Protein Structure Summary\n"
@@ -319,30 +321,79 @@ def find_contacts(distance_matrix, threshold = 8.0):
     """
     
     # fill contact matrix
-    contacts = distance_matrix < threshold
+    contact_matrix = distance_matrix < threshold
     
     # set diagonal to False
-    np.fill_diagonal(contacts, False)
+    np.fill_diagonal(contact_matrix, False)
     
-    return contacts
+    return contact_matrix
 
-# # test
-# file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
-# structure_id = "1crn"
+def plot_contact_map(contact_matrix, pdb_id = None, save=True):
 
-# structure = load_pdb_structure(file_path, structure_id)
-# structure_summary = summarize_structure(structure)
-# generate_report(structure_summary)
+    """"
+    Plot a contact map based on the contact matrix of alpha carbon (CA) atoms.
 
-# atom_df = extract_atom_coordinates(structure)
-# coordinates1 = atom_df.loc[5, ["x", "y", "z"]].to_numpy()
-# coordinates2 = atom_df.loc[17, ["x", "y", "z"]].to_numpy()
+    Parameters
+    ----------
+    contact_matrix: numpy.ndarray
+        A boolean numpy array indicating which pairs of CA atoms are in contact (True) or not (False).
+    pdb_id: str, optional
+        PDB ID of the structure (default is None).
+    save: bool, optional
+        Whether to save the plot as a PNG file (default is True).
+    
+    Returns
+    -------
+    None
+    """
+    
+    # generate plot
+    cmap = ListedColormap(["white", "black"])
+    
+    plt.imshow(
+        contact_matrix, 
+        cmap=cmap, 
+        interpolation='nearest',
+        aspect="equal")
+    
+    # check if ID is provided
+    if pdb_id is None:
+        plt.title("Residue Contact Map")
+    else:
+        plt.title(f"Residue Contact Map ({pdb_id})")
+        
+    plt.xlabel("Residue Index")
+    plt.ylabel("Residue Index")
+    
+    # save plot
+    if save and pdb_id is not None:
+        output_dir = f"C:/Users/timon/Projects/protein-structure-explorer/output/figures"
+        
+        plt.savefig(
+            f"{output_dir}/{pdb_id}_contact_map.png",
+            dpi=300,
+            bbox_inches="tight"
+        )
 
-# distance = calculate_distance(coordinates1, coordinates2)
+# test
+file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
+structure_id = "1crn"
 
-# ca_df = get_ca_coordinates(atom_df)
-# ca_coordinates = ca_df[["x", "y", "z"]].to_numpy()
+structure = load_pdb_structure(file_path, structure_id)
+structure_summary = summarize_structure(structure)
+generate_report(structure_summary)
 
-# distance_matrix = calculate_distance_matrix(ca_df)
+atom_df = extract_atom_coordinates(structure)
+coordinates1 = atom_df.loc[5, ["x", "y", "z"]].to_numpy()
+coordinates2 = atom_df.loc[17, ["x", "y", "z"]].to_numpy()
 
-# contact_matrix = find_contacts(distance_matrix)
+distance = calculate_distance(coordinates1, coordinates2)
+
+ca_df = get_ca_coordinates(atom_df)
+ca_coordinates = ca_df[["x", "y", "z"]].to_numpy()
+
+distance_matrix = calculate_distance_matrix(ca_df)
+
+contact_matrix = find_contacts(distance_matrix)
+
+plot_contact_map(contact_matrix, structure_id)

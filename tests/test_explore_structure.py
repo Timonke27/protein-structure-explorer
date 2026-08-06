@@ -75,7 +75,7 @@ def test_generate_report_location():
 
     # Arrange
     file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/raw/1crn.pdb"
-    output_path = "C:/Users/timon/Projects/protein-structure-explorer/output/1crn_structure_summary.txt"
+    output_path = "C:/Users/timon/Projects/protein-structure-explorer/output/reports/1crn_structure_summary.txt"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -155,3 +155,26 @@ def test_find_contacts():
     assert contacts[0, 2] == False # Check that the contact is correctly identified as False
     assert np.all(contacts == contacts.T)  # Check symmetry
     assert np.all(np.diag(contacts) == False)  # Check diagonal is False
+
+def test_plot_contact_map():
+
+    """
+    Test that plot_contact_map generates a plot and saves it as a PNG file.
+    """
+    
+    # Arrange
+    distance_matrix = np.array([
+        [0, 5, 10],
+        [5, 0, 7], 
+        [10, 7, 0]
+        ])
+    
+    contacts = es.find_contacts(distance_matrix, threshold = 8.0)
+    output_dir = f"C:/Users/timon/Projects/protein-structure-explorer/output/figures"
+    pdb_id = "1crn"
+    
+    # Act
+    es.plot_contact_map(contacts, pdb_id=pdb_id)
+    
+    # Assert
+    assert os.path.exists(f"{output_dir}/{pdb_id}_contact_map.png")
