@@ -4,6 +4,7 @@ from Bio.PDB.Structure import Structure
 import src.explore_structure as es
 import pandas as pd
 import numpy as np
+from pathlib import Path
 
 def test_load_pdb_structure():
 
@@ -12,7 +13,7 @@ def test_load_pdb_structure():
     """
 
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
+    file_path = es.PDB_DIR / "1crn.pdb"
     structure_id = "1crn"
 
     # Act
@@ -28,7 +29,7 @@ def test_summarize_structure_content():
     """
     
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
+    file_path = es.PDB_DIR / "1crn.pdb"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -50,7 +51,7 @@ def test_extract_atom_coordinates():
     """
     
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
+    file_path = es.PDB_DIR / "1crn.pdb"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -63,25 +64,25 @@ def test_extract_atom_coordinates():
     assert atom_df.shape[0] == len(list(structure.get_atoms()))
     assert atom_df.shape[1] == 8
     
-def test_generate_report_location():
+def test_generate_report_location(tmp_path):
 
     """
     Test that generate_report creates a report file in the output directory.
     """
 
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
-    output_path = "C:/Users/timon/Projects/protein-structure-explorer/output/reports/1crn_structure_summary.txt"
+    file_path = es.PDB_DIR / "1crn.pdb"
     structure_id = "1crn"
+    report_dir = tmp_path / "reports"
     
     structure = es.load_pdb_structure(file_path, structure_id)
     structure_summary = es.summarize_structure(structure)
 
     # Act
-    es.generate_report(structure_summary)
+    es.generate_report(structure_summary, report_dir)
 
     # Assert
-    assert os.path.exists(output_path)
+    assert os.path.exists(report_dir / f"{structure_id}_structure_summary.txt")
     
 def test_get_ca_coordinates():
 
@@ -90,7 +91,7 @@ def test_get_ca_coordinates():
     """
 
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
+    file_path = es.PDB_DIR / "1crn.pdb"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -111,7 +112,7 @@ def test_calculate_distance_matrix():
     """
 
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
+    file_path = es.PDB_DIR / "1crn.pdb"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -152,7 +153,7 @@ def test_find_contacts():
     assert np.all(contacts == contacts.T)  # Check symmetry
     assert np.all(np.diag(contacts) == False)  # Check diagonal is False
 
-def test_plot_contact_map():
+def test_plot_contact_map(tmp_path):
 
     """
     Test that plot_contact_map generates a plot and saves it as a PNG file.
@@ -166,14 +167,18 @@ def test_plot_contact_map():
         ])
     
     contacts = es.find_contacts(distance_matrix, threshold = 8.0)
-    output_dir = f"C:/Users/timon/Projects/protein-structure-explorer/output/figures"
+    output_dir = tmp_path / "figures"
     pdb_id = "1crn"
     
     # Act
-    es.plot_contact_map(contacts, pdb_id=pdb_id)
+    es.plot_contact_map(contacts, 
+                        pdb_id=pdb_id,
+                        save=True,
+                        output_dir=output_dir,
+                        show=False)
     
     # Assert
-    assert os.path.exists(f"{output_dir}/{pdb_id}_contact_map.png")
+    assert os.path.exists(f"{output_dir}/{pdb_id}/structure_contact_map.png")
 
 def test_extract_atom_coordinates_chain_filter():
     
@@ -182,7 +187,7 @@ def test_extract_atom_coordinates_chain_filter():
     """
     
     # Arrange
-    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/pdb4hhb.ent"
+    file_path = es.PDB_DIR / "pdb4hhb.ent"
     structure_id = "4hhb"
     
     structure = es.load_pdb_structure(file_path, structure_id)

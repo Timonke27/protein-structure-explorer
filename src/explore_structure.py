@@ -10,9 +10,17 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
+from pathlib import Path
 
-# change wd
-os.chdir(r"C:/Users/timon/Projects/protein-structure-explorer")
+# set up project root directory and output directories
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+DATA_DIR = PROJECT_ROOT / "data"
+PDB_DIR = DATA_DIR / "pdb"
+
+OUTPUT_DIR = PROJECT_ROOT / "output"
+REPORTS_DIR = OUTPUT_DIR / "reports"
+FIGURES_DIR = OUTPUT_DIR / "figures"
 
 # classes
 class StructureSummary:
@@ -244,7 +252,7 @@ def extract_atom_coordinates(structure, chain_id = None):
     
     return df
 
-def generate_report(structure_summary):
+def generate_report(structure_summary, output_dir = REPORTS_DIR):
 
     """ 
     Generate a report txt file summarizing the structure information containted in the StructureSummary object.
@@ -253,6 +261,8 @@ def generate_report(structure_summary):
     ----------
     structure_summary: StructureSummary
         StructureSummary object containing structural information. 
+    output_dir: pathlib.Path
+        Directory where the report will be saved (default is REPORTS_DIR).
 
     Returns
     -------
@@ -260,8 +270,14 @@ def generate_report(structure_summary):
         A report txt file summarizing the structure information.
     """
 
+    # create output directory if it doesn't exist
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    report_path = output_dir / f"{structure_summary.pdb_id}_structure_summary.txt"
+ 
     if structure_summary.n_chains == 1:
-        with open(f"C:/Users/timon/Projects/protein-structure-explorer/output/reports/{structure_summary.pdb_id}_structure_summary.txt", "w") as report:
+        with open(report_path, "w") as report:
         
             report.write(f"{'='*50}\n"
                         f"Protein Structure Summary\n"
@@ -281,7 +297,7 @@ def generate_report(structure_summary):
 
 
     else:
-        with open(f"C:/Users/timon/Projects/protein-structure-explorer/output/reports/{structure_summary.pdb_id}_structure_summary.txt", "w") as report:
+        with open(report_path, "w") as report:
         
             report.write(f"{'='*50}\n"
                         f"Protein Structure Summary\n"
@@ -417,7 +433,12 @@ def find_contacts(distance_matrix, threshold = 8.0):
     
     return contact_matrix
 
-def plot_contact_map(contact_matrix, pdb_id, chain_id = None, save=True):
+def plot_contact_map(contact_matrix, 
+                     pdb_id, 
+                     chain_id = None, 
+                     save=True,
+                     output_dir = FIGURES_DIR,
+                     show=False):
 
     """"
     Plot a contact map based on the contact matrix of alpha carbon (CA) atoms.
@@ -432,6 +453,10 @@ def plot_contact_map(contact_matrix, pdb_id, chain_id = None, save=True):
         Chain ID of the structure (default is None).
     save: bool, optional
         Whether to save the plot as a PNG file (default is True).
+    output_dir: pathlib.Path, optional
+        Directory where the plot will be saved (default is FIGURES_DIR).
+    show: bool, optional
+        Whether to display the plot (default is False).
     
     Returns
     -------
@@ -460,13 +485,8 @@ def plot_contact_map(contact_matrix, pdb_id, chain_id = None, save=True):
     if save:
         
         # create output directory if not already existing
-        output_dir = os.path.join(
-            "output", 
-            "figures",
-            pdb_id
-        )
-        
-        os.makedirs(output_dir, exist_ok=True)
+        output_path = Path(output_dir) / pdb_id
+        output_path.mkdir(parents=True, exist_ok=True)
         
         # determine the output file name based on whether chain_id is provided
         if chain_id is None:
@@ -475,14 +495,17 @@ def plot_contact_map(contact_matrix, pdb_id, chain_id = None, save=True):
             filename = f"chain_{chain_id}_contact_map.png"
 
         plt.savefig(
-            os.path.join(output_dir, filename),
+            output_path / filename,
             dpi=300,
             bbox_inches="tight"
         )
 
-    plt.show()
+        if show:
+            plt.show()
+        else:
+            plt.close()
 
-def download_pdb_structure(pdb_id, output_dir = "data/pdb"):
+def download_pdb_structure(pdb_id, output_dir = PDB_DIR):
 
     """
     Download a PDB structure from the RCSB PDB database and save it to the specified output directory.
@@ -491,8 +514,8 @@ def download_pdb_structure(pdb_id, output_dir = "data/pdb"):
     ----------
     pdb_id: str
         PDB ID of the structure to download.
-    output_dir: str, optional
-        Directory where the downloaded PDB file will be saved (default is "data/pdb").
+    output_dir: pathlib.Path
+        Directory where the downloaded PDB file will be saved (default is PDB_DIR).
     
     Returns
     -------
@@ -514,34 +537,3 @@ def download_pdb_structure(pdb_id, output_dir = "data/pdb"):
     )
     
     return file_path
-
-
-
-
-
-# # test
-
-# # download structure
-# structure_id = "4hhb"
-# file_path = download_pdb_structure(structure_id)
-# structure = load_pdb_structure(file_path, structure_id)
-
-# # generate report
-# structure_summary = summarize_structure(structure)
-# generate_report(structure_summary)
-
-# # generate contact map
-
-# atom_df = extract_atom_coordinates(structure, chain_id =None)
-# ca_df = get_ca_coordinates(atom_df)
-# distance_matrix = calculate_distance_matrix(ca_df)
-# contact_matrix = find_contacts(distance_matrix)
-# plot_contact_map(contact_matrix, structure_id, chain_id=None)
-
-# for chain in ["A", "B", "C", "D"]:
-#     atom_df = extract_atom_coordinates(structure, chain_id =chain)
-#     ca_df = get_ca_coordinates(atom_df)
-#     distance_matrix = calculate_distance_matrix(ca_df)
-#     contact_matrix = find_contacts(distance_matrix)
-#     plot_contact_map(contact_matrix, structure_id, chain_id=chain)
-
