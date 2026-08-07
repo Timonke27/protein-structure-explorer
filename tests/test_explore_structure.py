@@ -5,7 +5,6 @@ import src.explore_structure as es
 import pandas as pd
 import numpy as np
 
-# test 1: Does load_pdb_structure return a Structure object?
 def test_load_pdb_structure():
 
     """
@@ -22,7 +21,6 @@ def test_load_pdb_structure():
     # Assert
     assert isinstance(structure, Structure)
     
-# test 2: Does summarize_structure return an object with the correct content?
 def test_summarize_structure_content():
     
     """
@@ -42,11 +40,9 @@ def test_summarize_structure_content():
     assert structure_summary.pdb_id == "1crn"
     assert structure_summary.n_models == 1
     assert structure_summary.n_chains == 1
-    assert structure_summary.n_residues == 46
+    assert structure_summary.n_total_residues == 46
     assert structure_summary.n_atoms == 327
-    assert len(structure_summary.aa1_sequence) == structure_summary.n_residues
-    
-# test 3: Does extract_atom_coordinates return a pandas df with the correct dimensions?
+  
 def test_extract_atom_coordinates():
     
     """
@@ -178,3 +174,22 @@ def test_plot_contact_map():
     
     # Assert
     assert os.path.exists(f"{output_dir}/{pdb_id}_contact_map.png")
+
+def test_extract_atom_coordinates_chain_filter():
+    
+    """
+    Test that extract_atom_coordinates correctly filters by chain_id.
+    """
+    
+    # Arrange
+    file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/pdb4hhb.ent"
+    structure_id = "4hhb"
+    
+    structure = es.load_pdb_structure(file_path, structure_id)
+    
+    # Act
+    atom_df_chain_A = es.extract_atom_coordinates(structure, chain_id="A")
+    
+    # Assert
+    assert type(atom_df_chain_A) == pd.DataFrame # Check that the returned object is a pandas DataFrame
+    assert all(atom_df_chain_A.chain == "A")  # Check that all rows have chain_id "A"

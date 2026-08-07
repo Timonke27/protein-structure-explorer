@@ -1,8 +1,11 @@
+# this is currently on git branch refactor/chain-aware-sequences
 # imports
 import os
+import warnings
 from Bio.PDB import PDBParser
 from Bio.PDB import PDBList
 from Bio.PDB.Polypeptide import is_aa
+from Bio.PDB.PDBExceptions import PDBConstructionWarning
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -26,10 +29,12 @@ class StructureSummary:
             n_models,
             n_chains,
             chain_ids,
-            n_residues,
-            aa3_sequence,
-            aa1_sequence,
-            residue_composition,
+            n_total_residues,
+            n_chain_residues,
+            chain_sequences_aa3,
+            chain_sequences_aa1,
+            total_residue_composition,
+            chain_residue_compositions,
             n_atoms
             ):
 
@@ -37,14 +42,16 @@ class StructureSummary:
         self.n_models = n_models
         self.n_chains = n_chains
         self.chain_ids = chain_ids
-        self.n_residues = n_residues
-        self.aa3_sequence = aa3_sequence
-        self.aa1_sequence = aa1_sequence
-        self.residue_composition = residue_composition
+        self.n_total_residues = n_total_residues
+        self.n_chain_residues = n_chain_residues  
+        self.chain_sequences_aa3 = chain_sequences_aa3
+        self.chain_sequences_aa1 = chain_sequences_aa1
+        self.total_residue_composition = total_residue_composition
+        self.chain_residue_compositions = chain_residue_compositions
         self.n_atoms = n_atoms
 
     def __repr__(self):
-        return (f"StructureSummary(pdb_id={self.pdb_id}, models={self.n_models}, chains={self.n_chains}, residues={self.n_residues}, atoms={self.n_atoms})"
+        return (f"StructureSummary(pdb_id={self.pdb_id}, models={self.n_models}, chains={self.n_chains}, residues={self.n_total_residues}, atoms={self.n_atoms})"
         )
     
 # functions
@@ -68,7 +75,11 @@ def load_pdb_structure(file_path = str, structure_id = str):
     
     # initialize PDB parser and parse structure from file
     parser = PDBParser()
-    structure = parser.get_structure(structure_id, file_path)
+
+    # suppress PDBConstructionWarning for discontinuous chains in valid PDB files (e.g. 1hhb)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", PDBConstructionWarning)
+        structure = parser.get_structure(structure_id, file_path)
 
     return structure
 
@@ -90,10 +101,12 @@ def summarize_structure(structure):
             - n_models: The number of models in the structure
             - n_chains: The number of chains in the structure
             - chain_ids: A list of unique chain IDs in the structure
-            - n_residues: The number of residues in the structure
-            - aa3_sequence: A list of 3-letter amino acid codes in the structure
-            - aa1_sequence: A string of 1-letter amino acid codes in the structure
-            - residue_composition: A dictionary with the count of each amino acid in the structure
+            - n_total_residues: The total number of residues in the structure
+            - n_chain_residues: A dictionary with the count of residues in each chain
+            - chain_sequences_aa3: A dictionary of 3-letter amino acid codes for each chain in the structure
+            - aa1_sequence: A dictionary of 1-letter amino acid codes for each chain in the structure
+            - total_residue_composition: A dictionary with the count of each amino acid in the structure
+            - chain_residue_compositions: A dictionary with the count of each amino acid in each chain 
             - n_atoms: The number of atoms in the structure
     """
 
@@ -104,19 +117,23 @@ def summarize_structure(structure):
     # get all chains from the structure
     chains = list(structure.get_chains())
     n_chains = len(chains)
+    
+    # get all unique chain ids from chains
+    chain_ids = sorted(set(chain.id for chain in chains))
 
     # get all atoms from the structure
     atoms = list(structure.get_atoms())
     n_atoms = len(atoms)
 
-    # create 3 letter AA sequence from residues
-    aa3_sequence = []
-    
-    for residue in structure.get_residues():
-        if is_aa(residue):
-            aa3_sequence.append(residue.resname)
+    # for each unique chain, get the residues and create a dictionary with chain id as key and list of 3 letter AA codes as value (excludes non-standard residues)
+    chain_sequences_aa3 = {} 
+
+    for chain in chains:
+        residues = list(chain.get_residues())
+        aa3_sequence = [residue.resname for residue in residues if is_aa(residue)]
+        chain_sequences_aa3[chain.id] = aa3_sequence
         
-    # create 1 letter code sequence from residues
+    # create 1 letter AA code sequence from 3 letter AA code sequence
     AA3_to_AA1 = {
         'ALA': 'A', 'CYS': 'C', 'ASP': 'D', 'GLU': 'E', 'PHE': 'F',
         'GLY': 'G', 'HIS': 'H', 'ILE': 'I', 'LYS': 'K', 'LEU': 'L',
@@ -124,24 +141,41 @@ def summarize_structure(structure):
         'SER': 'S', 'THR': 'T', 'VAL': 'V', 'TRP': 'W', 'TYR': 'Y'
     }
     
-    aa1_sequence = "".join(
-        AA3_to_AA1.get(aa, "X")
-        for aa in aa3_sequence)
+    chain_sequences_aa1 = {}
+
+    for chain_id, aa3_sequence in chain_sequences_aa3.items():
+        aa1_sequence = "".join(
+            AA3_to_AA1.get(aa, "X")
+            for aa in aa3_sequence)
+        chain_sequences_aa1[chain_id] = aa1_sequence
+
+    # get total residue length from AA3 sequence (excludes non-standard residues) 
+    n_total_residues = sum(len(aa3_sequence) for aa3_sequence in chain_sequences_aa3.values())
+
+    # get residue length from AA3 sequence for each chain (excludes non-standard residues)
+    n_chain_residues = {chain_id: len(aa3_sequence) for chain_id, aa3_sequence in chain_sequences_aa3.items()}
     
-    # get all unique chain ids from chains
-    chain_ids = list(set(chain.id for chain in chains))
-    
-    # get residue length from AA3 sequence (excludes non-standard residues) 
-    n_residues = len(aa3_sequence)
-    
-    # get residue composition
-    residue_composition = {}
-    
-    for aa in aa3_sequence:
-        if aa in residue_composition:
-            residue_composition[aa] += 1
+    # get total residue compositions
+    total_residue_composition = {}
+
+    total_aa3_sequence = [aa for aa3_sequence in chain_sequences_aa3.values() for aa in aa3_sequence]
+
+    for aa in total_aa3_sequence:
+        if aa in total_residue_composition:
+            total_residue_composition[aa] += 1
         else:
-            residue_composition[aa] = 1
+            total_residue_composition[aa] = 1
+
+    # get chain-specific residue compositions
+    chain_residue_compositions = {}
+
+    for chain_id, aa3_sequence in chain_sequences_aa3.items():
+        chain_residue_compositions[chain_id] = {}
+        for aa in aa3_sequence:
+            if aa in chain_residue_compositions[chain_id]:
+                chain_residue_compositions[chain_id][aa] += 1
+            else:
+                chain_residue_compositions[chain_id][aa] = 1
 
     # create a StructureSummary object with the extracted information
     structure_summary = StructureSummary(
@@ -149,16 +183,18 @@ def summarize_structure(structure):
         n_models=n_models,
         n_chains=n_chains,
         chain_ids=chain_ids,
-        n_residues=n_residues,
-        aa3_sequence=aa3_sequence,
-        aa1_sequence=aa1_sequence,
-        residue_composition=residue_composition,
+        n_total_residues=n_total_residues,
+        n_chain_residues=n_chain_residues,
+        chain_sequences_aa3=chain_sequences_aa3,
+        chain_sequences_aa1=chain_sequences_aa1,
+        total_residue_composition=total_residue_composition,
+        chain_residue_compositions=chain_residue_compositions,
         n_atoms=n_atoms
     )
     
     return structure_summary
 
-def extract_atom_coordinates(structure):
+def extract_atom_coordinates(structure, chain_id = None):
     
     """
     Extract the 3D coordinates of all atoms in the structure and return a pandas DataFrame containing the atom information and coordinates.
@@ -167,6 +203,8 @@ def extract_atom_coordinates(structure):
     ----------
     structure: Bio.PDB.Structure.Structure
         Parsed PDB structure object.
+    chain_id: str | None, optional
+        If provided, only extract atoms from the specified chain. Default is None (extract from all chains).
 
     Returns
     -------
@@ -176,20 +214,33 @@ def extract_atom_coordinates(structure):
     
     data = []
     
-    # loop through all atoms and extract their informaiton
+    # loop through all atoms and extract their information
     for atom in structure.get_atoms():
+
+        residue = atom.get_parent()
+        chain = residue.get_parent()
+        model = chain.get_parent()
+
+        # if chain_id is provided, only extract atoms from the specified chain
+        if chain_id is not None and chain.id != chain_id:
+            continue
+
         data.append({
-            "model" : atom.get_parent().get_parent().get_parent().get_id(),
-            "chain" : atom.get_parent().get_parent().get_id(),
-            "residue_id" : atom.get_parent().get_id(),
-            "residue_name" : atom.get_parent().get_resname(),
-            "atom_name" : atom.get_name(), 
-            "x" : atom.get_coord()[0],
-            "y" : atom.get_coord()[1],
-            "z" : atom.get_coord()[2],
+            "model" : model.id,
+            "chain" : chain.id,
+            "residue_id" : residue.id,
+            "residue_name" : residue.resname,
+            "atom_name" : atom.name, 
+            "x" : atom.coord[0],
+            "y" : atom.coord[1],
+            "z" : atom.coord[2],
             })
         
     df = pd.DataFrame(data)
+
+    # check if the DataFrame is empty and raise an error if the specified chain_id is not found in the structure
+    if chain_id is not None and df.empty:
+        raise ValueError(f"Chain '{chain_id}' not found in the structure.")
     
     return df
 
@@ -209,24 +260,53 @@ def generate_report(structure_summary):
         A report txt file summarizing the structure information.
     """
 
-    with open(f"C:/Users/timon/Projects/protein-structure-explorer/output/reports/{structure_summary.pdb_id}_structure_summary.txt", "w") as report:
-    
-        report.write(f"{'='*50}\n"
-                     f"Protein Structure Summary\n"
-                     f"{'='*50}\n\n"
-                     f"{'PDB ID:':<30}{structure_summary.pdb_id}\n\n"
-                     f"{'Models:':<30}{structure_summary.n_models}\n"
-                     f"{'Protein chains:':<30}{structure_summary.n_chains} ({', '.join(structure_summary.chain_ids)})\n\n"
-                     f"{'Residues:':<30}{structure_summary.n_residues}\n"
-                     f"{'Atoms (non-hydrogen):':<30}{structure_summary.n_atoms}\n\n"
-                     f"Sequence (1-letter):\n"
-                     f"{structure_summary.aa1_sequence}\n\n"
-                     f"Residue composition:\n"
-                     )
+    if structure_summary.n_chains == 1:
+        with open(f"C:/Users/timon/Projects/protein-structure-explorer/output/reports/{structure_summary.pdb_id}_structure_summary.txt", "w") as report:
         
-        for aa, count in sorted(structure_summary.residue_composition.items()):
-            report.write(f"{aa:<3} : {count:>2}\n")
+            report.write(f"{'='*50}\n"
+                        f"Protein Structure Summary\n"
+                        f"{'='*50}\n\n"
+                        f"{'PDB ID:':<30}{structure_summary.pdb_id}\n\n"
+                        f"{'Models:':<30}{structure_summary.n_models}\n"
+                        f"{'Protein chains:':<30}{structure_summary.n_chains} ({', '.join(structure_summary.chain_ids)})\n\n"
+                        f"{'Residues:':<30}{structure_summary.n_total_residues}\n"
+                        f"{'Atoms (non-hydrogen):':<30}{structure_summary.n_atoms}\n\n"
+                        f"Sequence (1-letter):\n"
+                        f"{structure_summary.chain_sequences_aa1[structure_summary.chain_ids[0]]}\n\n"
+                        f"Residue composition:\n"
+                        )
             
+            for aa, count in sorted(structure_summary.total_residue_composition.items()):
+                report.write(f"{aa:<3} : {count:>2}\n")
+
+
+    else:
+        with open(f"C:/Users/timon/Projects/protein-structure-explorer/output/reports/{structure_summary.pdb_id}_structure_summary.txt", "w") as report:
+        
+            report.write(f"{'='*50}\n"
+                        f"Protein Structure Summary\n"
+                        f"{'='*50}\n\n"
+                        f"{'PDB ID:':<30}{structure_summary.pdb_id}\n\n"
+                        f"{'Models:':<30}{structure_summary.n_models}\n"
+                        f"{'Protein chains:':<30}{structure_summary.n_chains} ({', '.join(structure_summary.chain_ids)})\n\n"
+                        f"{'Residues:':<30}{structure_summary.n_total_residues}\n"
+                        f"{'Residues per chain:':<30}{', '.join(f'{chain_id}: {count}' for chain_id, count in structure_summary.n_chain_residues.items())}\n\n"
+                        f"{'Atoms (non-hydrogen):':<30}{structure_summary.n_atoms}\n\n"
+                        f"Sequence per chain (1-letter):\n"
+                        f"{chr(10).join(f'{chain_id}: {aa1_sequence}' for chain_id, aa1_sequence in structure_summary.chain_sequences_aa1.items())}\n\n"
+                        f"Total residue composition:\n"
+                        )
+            
+            for aa, count in sorted(structure_summary.total_residue_composition.items()):
+                report.write(f"{aa:<3} : {count:>2}\n")
+
+            report.write("\nResidue composition per chain:\n")
+
+            for chain_id, residue_composition in sorted(structure_summary.chain_residue_compositions.items()):
+                report.write(f"{chain_id}:\n")
+                for aa, count in sorted(residue_composition.items()):
+                    report.write(f"  {aa:<3} : {count:>2}\n")
+
 def calculate_distance(coordinates1, coordinates2):
 
     """
@@ -337,7 +417,7 @@ def find_contacts(distance_matrix, threshold = 8.0):
     
     return contact_matrix
 
-def plot_contact_map(contact_matrix, pdb_id = None, save=True):
+def plot_contact_map(contact_matrix, pdb_id, chain_id = None, save=True):
 
     """"
     Plot a contact map based on the contact matrix of alpha carbon (CA) atoms.
@@ -346,8 +426,10 @@ def plot_contact_map(contact_matrix, pdb_id = None, save=True):
     ----------
     contact_matrix: numpy.ndarray
         A boolean numpy array indicating which pairs of CA atoms are in contact (True) or not (False).
-    pdb_id: str, optional
-        PDB ID of the structure (default is None).
+    pdb_id: str
+        PDB ID of the structure.
+    chain_id: str, optional
+        Chain ID of the structure (default is None).
     save: bool, optional
         Whether to save the plot as a PNG file (default is True).
     
@@ -365,24 +447,40 @@ def plot_contact_map(contact_matrix, pdb_id = None, save=True):
         interpolation='nearest',
         aspect="equal")
     
-    # check if ID is provided
-    if pdb_id is None:
-        plt.title("Residue Contact Map")
-    else:
+    # check if chain_id is provided
+    if chain_id is None:
         plt.title(f"Residue Contact Map ({pdb_id})")
+    else:
+        plt.title(f"Residue Contact Map ({pdb_id}, Chain {chain_id})")
         
     plt.xlabel("Residue Index")
     plt.ylabel("Residue Index")
     
     # save plot
-    if save and pdb_id is not None:
-        output_dir = f"C:/Users/timon/Projects/protein-structure-explorer/output/figures"
+    if save:
         
+        # create output directory if not already existing
+        output_dir = os.path.join(
+            "output", 
+            "figures",
+            pdb_id
+        )
+        
+        os.makedirs(output_dir, exist_ok=True)
+        
+        # determine the output file name based on whether chain_id is provided
+        if chain_id is None:
+            filename = "structure_contact_map.png"
+        else:
+            filename = f"chain_{chain_id}_contact_map.png"
+
         plt.savefig(
-            f"{output_dir}/{pdb_id}_contact_map.png",
+            os.path.join(output_dir, filename),
             dpi=300,
             bbox_inches="tight"
         )
+
+    plt.show()
 
 def download_pdb_structure(pdb_id, output_dir = "data/pdb"):
 
@@ -417,54 +515,33 @@ def download_pdb_structure(pdb_id, output_dir = "data/pdb"):
     
     return file_path
 
-# # test
-# file_path = "C:/Users/timon/Projects/protein-structure-explorer/data/pdb/1crn.pdb"
-# structure_id = "1crn"
 
+
+
+
+# # test
+
+# # download structure
+# structure_id = "4hhb"
+# file_path = download_pdb_structure(structure_id)
 # structure = load_pdb_structure(file_path, structure_id)
+
+# # generate report
 # structure_summary = summarize_structure(structure)
 # generate_report(structure_summary)
 
-# atom_df = extract_atom_coordinates(structure)
-# coordinates1 = atom_df.loc[5, ["x", "y", "z"]].to_numpy()
-# coordinates2 = atom_df.loc[17, ["x", "y", "z"]].to_numpy()
+# # generate contact map
 
-# distance = calculate_distance(coordinates1, coordinates2)
-
+# atom_df = extract_atom_coordinates(structure, chain_id =None)
 # ca_df = get_ca_coordinates(atom_df)
-# ca_coordinates = ca_df[["x", "y", "z"]].to_numpy()
-
 # distance_matrix = calculate_distance_matrix(ca_df)
-
 # contact_matrix = find_contacts(distance_matrix)
+# plot_contact_map(contact_matrix, structure_id, chain_id=None)
 
-# plot_contact_map(contact_matrix, structure_id)
-
-
-
-
-
-
-structure_id = "4HHB"
-file_path = download_pdb_structure(structure_id)
-
-structure = load_pdb_structure(file_path, structure_id)
-structure_summary = summarize_structure(structure)
-generate_report(structure_summary)
-
-# atom_df = extract_atom_coordinates(structure)
-# coordinates1 = atom_df.loc[5, ["x", "y", "z"]].to_numpy()
-# coordinates2 = atom_df.loc[17, ["x", "y", "z"]].to_numpy()
-
-# distance = calculate_distance(coordinates1, coordinates2)
-
-# ca_df = get_ca_coordinates(atom_df)
-# ca_coordinates = ca_df[["x", "y", "z"]].to_numpy()
-
-# distance_matrix = calculate_distance_matrix(ca_df)
-
-# contact_matrix = find_contacts(distance_matrix)
-
-# plot_contact_map(contact_matrix, structure_id)
-
+# for chain in ["A", "B", "C", "D"]:
+#     atom_df = extract_atom_coordinates(structure, chain_id =chain)
+#     ca_df = get_ca_coordinates(atom_df)
+#     distance_matrix = calculate_distance_matrix(ca_df)
+#     contact_matrix = find_contacts(distance_matrix)
+#     plot_contact_map(contact_matrix, structure_id, chain_id=chain)
 
