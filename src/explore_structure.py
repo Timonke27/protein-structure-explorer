@@ -1,6 +1,5 @@
 # this is currently on git branch refactor/chain-aware-sequences
 # imports
-import os
 import warnings
 from Bio.PDB import PDBParser
 from Bio.PDB import PDBList
@@ -63,14 +62,14 @@ class StructureSummary:
         )
     
 # functions
-def load_pdb_structure(file_path = str, structure_id = str):
+def load_pdb_structure(file_path: Path, structure_id: str):
     
     """
     Load a PDB structure from a file and return the structure object
     
     Parameters
     ----------
-    file_path: str
+    file_path: pathlib.Path
         Path to the PDB file.
     structure_id: str
         ID for the structure.
@@ -202,7 +201,7 @@ def summarize_structure(structure):
     
     return structure_summary
 
-def extract_atom_coordinates(structure, chain_id = None):
+def extract_atom_coordinates(structure, chain_id: str | None = None):
     
     """
     Extract the 3D coordinates of all atoms in the structure and return a pandas DataFrame containing the atom information and coordinates.
@@ -252,7 +251,7 @@ def extract_atom_coordinates(structure, chain_id = None):
     
     return df
 
-def generate_report(structure_summary, output_dir = REPORTS_DIR):
+def generate_report(structure_summary, output_dir: Path = REPORTS_DIR):
 
     """ 
     Generate a report txt file summarizing the structure information containted in the StructureSummary object.
@@ -266,12 +265,11 @@ def generate_report(structure_summary, output_dir = REPORTS_DIR):
 
     Returns
     -------
-    report: txt file
-        A report txt file summarizing the structure information.
+    report_path: pathlib.Path
+        Path to the generated report file.
     """
 
     # create output directory if it doesn't exist
-    output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     
     report_path = output_dir / f"{structure_summary.pdb_id}_structure_summary.txt"
@@ -322,6 +320,8 @@ def generate_report(structure_summary, output_dir = REPORTS_DIR):
                 report.write(f"{chain_id}:\n")
                 for aa, count in sorted(residue_composition.items()):
                     report.write(f"  {aa:<3} : {count:>2}\n")
+
+    return report_path
 
 def calculate_distance(coordinates1, coordinates2):
 
@@ -407,7 +407,7 @@ def calculate_distance_matrix(ca_df):
     
     return distance_matrix
 
-def find_contacts(distance_matrix, threshold = 8.0):
+def find_contacts(distance_matrix: np.ndarray, threshold: float = 8.0):
     
     """
     Identify pairs of alpha carbon (CA) atoms that are in contact based on a distance threshold. By default, a threshold of 8.0 Å is used to define contacts.
@@ -437,7 +437,7 @@ def plot_contact_map(contact_matrix,
                      pdb_id, 
                      chain_id = None, 
                      save=True,
-                     output_dir = FIGURES_DIR,
+                     output_dir: Path = FIGURES_DIR,
                      show=False):
 
     """"
@@ -460,13 +460,16 @@ def plot_contact_map(contact_matrix,
     
     Returns
     -------
-    None
+    contact_map_plot: matplotlib.figure.Figure
+        A matplotlib figure object representing the contact map plot.
     """
     
     # generate plot
     cmap = ListedColormap(["white", "black"])
+
+    fig, ax = plt.subplots()
     
-    plt.imshow(
+    ax.imshow(
         contact_matrix, 
         cmap=cmap, 
         interpolation='nearest',
@@ -474,12 +477,12 @@ def plot_contact_map(contact_matrix,
     
     # check if chain_id is provided
     if chain_id is None:
-        plt.title(f"Residue Contact Map ({pdb_id})")
+        ax.set_title(f"Residue Contact Map ({pdb_id})")
     else:
-        plt.title(f"Residue Contact Map ({pdb_id}, Chain {chain_id})")
-        
-    plt.xlabel("Residue Index")
-    plt.ylabel("Residue Index")
+        ax.set_title(f"Residue Contact Map ({pdb_id}, Chain {chain_id})")
+
+    ax.set_xlabel("Residue Index")
+    ax.set_ylabel("Residue Index")
     
     # save plot
     if save:
@@ -494,37 +497,37 @@ def plot_contact_map(contact_matrix,
         else:
             filename = f"chain_{chain_id}_contact_map.png"
 
-        plt.savefig(
+        fig.savefig(
             output_path / filename,
             dpi=300,
             bbox_inches="tight"
         )
 
-        if show:
-            plt.show()
-        else:
-            plt.close()
+    if show:
+        plt.show()
 
-def download_pdb_structure(pdb_id, output_dir = PDB_DIR):
+    return fig
+
+def download_pdb_structure(pdb_id, output_dir: Path = PDB_DIR) -> Path:
 
     """
-    Download a PDB structure from the RCSB PDB database and save it to the specified output directory.
+    Download a PDB structure from the RCSB PDB database and save it to the specified output directory. Returns the path to the downloaded PDB file.
 
     Parameters
     ----------
     pdb_id: str
         PDB ID of the structure to download.
     output_dir: pathlib.Path
-        Directory where the downloaded PDB file will be saved (default is PDB_DIR).
+        Path where the downloaded PDB file will be saved (default is PDB_DIR).
     
     Returns
     -------
-    file_path: str
+    file_path: pathlib.Path
         Path to the downloaded PDB file.
     """
 
     # create output directory if it doesn't exist
-    os.makedirs(output_dir, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     # initialize PDBList object
     pdbl = PDBList()
@@ -536,4 +539,4 @@ def download_pdb_structure(pdb_id, output_dir = PDB_DIR):
         file_format="pdb"
     )
     
-    return file_path
+    return Path(file_path)

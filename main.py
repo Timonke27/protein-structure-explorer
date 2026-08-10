@@ -15,7 +15,7 @@ def analyze_structure(structure_id, analyze_chains = False):
     
     # report
     structure_summary = es.summarize_structure(structure)
-    es.generate_report(structure_summary)
+    report_path = es.generate_report(structure_summary)
     
     # whole structure contact map
     create_contact_map(structure, structure_id)
