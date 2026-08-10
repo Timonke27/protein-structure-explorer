@@ -1,4 +1,3 @@
-# this is currently on git branch refactor/chain-aware-sequences
 # imports
 import warnings
 from Bio.PDB import PDBParser
@@ -20,6 +19,14 @@ PDB_DIR = DATA_DIR / "pdb"
 OUTPUT_DIR = PROJECT_ROOT / "output"
 REPORTS_DIR = OUTPUT_DIR / "reports"
 FIGURES_DIR = OUTPUT_DIR / "figures"
+
+# amino acid 3-letter to 1-letter code mapping used for sequence extraction and reporting
+AA3_to_AA1 = {
+        'ALA': 'A', 'CYS': 'C', 'ASP': 'D', 'GLU': 'E', 'PHE': 'F',
+        'GLY': 'G', 'HIS': 'H', 'ILE': 'I', 'LYS': 'K', 'LEU': 'L',
+        'MET': 'M', 'ASN': 'N', 'PRO': 'P', 'GLN': 'Q', 'ARG': 'R',
+        'SER': 'S', 'THR': 'T', 'VAL': 'V', 'TRP': 'W', 'TYR': 'Y'
+    }
 
 # classes
 class StructureSummary:
@@ -141,13 +148,6 @@ def summarize_structure(structure):
         chain_sequences_aa3[chain.id] = aa3_sequence
         
     # create 1 letter AA code sequence from 3 letter AA code sequence
-    AA3_to_AA1 = {
-        'ALA': 'A', 'CYS': 'C', 'ASP': 'D', 'GLU': 'E', 'PHE': 'F',
-        'GLY': 'G', 'HIS': 'H', 'ILE': 'I', 'LYS': 'K', 'LEU': 'L',
-        'MET': 'M', 'ASN': 'N', 'PRO': 'P', 'GLN': 'Q', 'ARG': 'R',
-        'SER': 'S', 'THR': 'T', 'VAL': 'V', 'TRP': 'W', 'TYR': 'Y'
-    }
-    
     chain_sequences_aa1 = {}
 
     for chain_id, aa3_sequence in chain_sequences_aa3.items():
@@ -251,7 +251,7 @@ def extract_atom_coordinates(structure, chain_id: str | None = None):
     
     return df
 
-def generate_report(structure_summary, output_dir: Path = REPORTS_DIR):
+def generate_report(structure_summary, output_dir: Path = REPORTS_DIR) -> Path:
 
     """ 
     Generate a report txt file summarizing the structure information containted in the StructureSummary object.
@@ -273,44 +273,36 @@ def generate_report(structure_summary, output_dir: Path = REPORTS_DIR):
     output_dir.mkdir(parents=True, exist_ok=True)
     
     report_path = output_dir / f"{structure_summary.pdb_id}_structure_summary.txt"
- 
-    if structure_summary.n_chains == 1:
-        with open(report_path, "w") as report:
-        
-            report.write(f"{'='*50}\n"
-                        f"Protein Structure Summary\n"
-                        f"{'='*50}\n\n"
-                        f"{'PDB ID:':<30}{structure_summary.pdb_id}\n\n"
-                        f"{'Models:':<30}{structure_summary.n_models}\n"
-                        f"{'Protein chains:':<30}{structure_summary.n_chains} ({', '.join(structure_summary.chain_ids)})\n\n"
-                        f"{'Residues:':<30}{structure_summary.n_total_residues}\n"
-                        f"{'Atoms (non-hydrogen):':<30}{structure_summary.n_atoms}\n\n"
-                        f"Sequence (1-letter):\n"
-                        f"{structure_summary.chain_sequences_aa1[structure_summary.chain_ids[0]]}\n\n"
-                        f"Residue composition:\n"
-                        )
-            
+
+    with report_path.open("w") as report:
+
+        report.write(f"{'='*50}\n"
+                     f"Protein Structure Summary\n"
+                     f"{'='*50}\n\n"
+                     f"{'PDB ID:':<30}{structure_summary.pdb_id}\n\n"
+                     f"{'Models:':<30}{structure_summary.n_models}\n"
+                     f"{'Protein chains:':<30}{structure_summary.n_chains} ({', '.join(structure_summary.chain_ids)})\n\n"
+                     f"{'Residues:':<30}{structure_summary.n_total_residues}\n"
+                     )
+
+        if structure_summary.n_chains == 1:
+            report.write(f"{'Atoms (non-hydrogen):':<30}{structure_summary.n_atoms}\n\n"
+                         f"Sequence (1-letter):\n"
+                         f"{structure_summary.chain_sequences_aa1[structure_summary.chain_ids[0]]}\n\n"
+                         f"Residue composition:\n"
+                         )
+                        
             for aa, count in sorted(structure_summary.total_residue_composition.items()):
                 report.write(f"{aa:<3} : {count:>2}\n")
 
-
-    else:
-        with open(report_path, "w") as report:
-        
-            report.write(f"{'='*50}\n"
-                        f"Protein Structure Summary\n"
-                        f"{'='*50}\n\n"
-                        f"{'PDB ID:':<30}{structure_summary.pdb_id}\n\n"
-                        f"{'Models:':<30}{structure_summary.n_models}\n"
-                        f"{'Protein chains:':<30}{structure_summary.n_chains} ({', '.join(structure_summary.chain_ids)})\n\n"
-                        f"{'Residues:':<30}{structure_summary.n_total_residues}\n"
-                        f"{'Residues per chain:':<30}{', '.join(f'{chain_id}: {count}' for chain_id, count in structure_summary.n_chain_residues.items())}\n\n"
-                        f"{'Atoms (non-hydrogen):':<30}{structure_summary.n_atoms}\n\n"
-                        f"Sequence per chain (1-letter):\n"
-                        f"{chr(10).join(f'{chain_id}: {aa1_sequence}' for chain_id, aa1_sequence in structure_summary.chain_sequences_aa1.items())}\n\n"
-                        f"Total residue composition:\n"
-                        )
-            
+        else:
+            report.write(f"{'Residues per chain:':<30}{', '.join(f'{chain_id}: {count}' for chain_id, count in structure_summary.n_chain_residues.items())}\n\n"
+                         f"{'Atoms (non-hydrogen):':<30}{structure_summary.n_atoms}\n\n"
+                         f"Sequence per chain (1-letter):\n"
+                         f"{chr(10).join(f'{chain_id}: {aa1_sequence}' for chain_id, aa1_sequence in structure_summary.chain_sequences_aa1.items())}\n\n"
+                         f"Total residue composition:\n"
+                         )
+                        
             for aa, count in sorted(structure_summary.total_residue_composition.items()):
                 report.write(f"{aa:<3} : {count:>2}\n")
 
@@ -320,7 +312,7 @@ def generate_report(structure_summary, output_dir: Path = REPORTS_DIR):
                 report.write(f"{chain_id}:\n")
                 for aa, count in sorted(residue_composition.items()):
                     report.write(f"  {aa:<3} : {count:>2}\n")
-
+            
     return report_path
 
 def calculate_distance(coordinates1, coordinates2):
@@ -424,6 +416,9 @@ def find_contacts(distance_matrix: np.ndarray, threshold: float = 8.0):
     contacts: boolean numpy array
         A boolean numpy array indicating which pairs of CA atoms are in contact (True) or not (False) based on the specified threshold.
     """
+
+    if threshold <= 0:
+        raise ValueError("Threshold must be a positive value.")
     
     # fill contact matrix
     contact_matrix = distance_matrix < threshold
