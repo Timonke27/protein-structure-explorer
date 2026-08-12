@@ -590,7 +590,7 @@ def plot_contact_distribution(contact_statistics,
                               show=False):
     
     """
-    Plot the distribution of contact counts per residue based on the contact statistics.
+    Plot the frequency distribution of contact counts across residues.
 
     Parameters
     ----------
@@ -612,7 +612,7 @@ def plot_contact_distribution(contact_statistics,
     contact_distribution_plot: matplotlib.figure.Figure
         Matplotlib figure object containing the contact-count distribution.
     """
-
+    
     # generate histogram
     contacts_per_residue = contact_statistics["contacts_per_residue"]
     
@@ -620,7 +620,7 @@ def plot_contact_distribution(contact_statistics,
     
     ax.hist(contacts_per_residue,
             bins=range(min(contacts_per_residue),
-                       max(contacts_per_residue) + 2),
+                        max(contacts_per_residue) + 2),
             align="left",
             alpha=0.5)
     
@@ -628,11 +628,11 @@ def plot_contact_distribution(contact_statistics,
     average_contacts_per_residue = contact_statistics["average_contacts_per_residue"]
     
     ax.axvline(average_contacts_per_residue,
-               color="#1F4E79",
-               linestyle="--",
-               linewidth=2,
-               label=f"Mean: {average_contacts_per_residue:.1f}",
-               zorder=10)
+                color="#1F4E79",
+                linestyle="--",
+                linewidth=2,
+                label=f"Mean: {average_contacts_per_residue:.1f}",
+                zorder=10)
     
     ax.legend()
     
@@ -668,3 +668,78 @@ def plot_contact_distribution(contact_statistics,
         fig.show()
 
     return fig
+
+def plot_contacts_per_residue(contact_statistics, 
+                              pdb_id, 
+                              chain_id=None, 
+                              save=True, 
+                              output_dir=FIGURES_DIR, 
+                              show=False):
+    
+    """
+    Plot the number of contacts for each residue.
+
+    Parameters
+    ----------
+    contact_statistics: dict
+        Dictionary containing contact statistics, including the number of contacts per residue.
+    pdb_id: str
+        PDB ID of the structure.
+    chain_id: str, optional
+        Chain ID of the structure (default is None).
+    save: bool, optional
+        Whether to save the plot as a PNG file (default is True).
+    output_dir: pathlib.Path, optional
+        Directory where the plot will be saved (default is FIGURES_DIR).
+    show: bool, optional
+        Whether to display the plot (default is False).
+
+    Returns
+    -------
+    contacts_per_residue_plot: matplotlib.figure.Figure
+        Matplotlib figure object containing the contacts per residue plot.
+    """
+
+    # generate barplot
+    contacts_per_residue = contact_statistics["contacts_per_residue"]
+    
+    fig, ax = plt.subplots()
+    
+    residue_indices = np.arange(1, len(contacts_per_residue) + 1)
+    
+    ax.bar(residue_indices,
+           contacts_per_residue)
+
+    # check if chain_id is provided
+    if chain_id is None:
+        ax.set_title(f"Contacts per Reidue - {pdb_id}")
+    else:
+        ax.set_title(f"Contacts per Reidue - {pdb_id}, Chain {chain_id}")
+
+    ax.set_xlabel("Residue index")
+    ax.set_ylabel("Number of contacts")
+    
+    # save plot
+    if save:
+        
+        # create output directory if not already existing
+        output_path = Path(output_dir) / pdb_id / "contact_counts"
+        output_path.mkdir(parents=True, exist_ok=True)
+        
+        # determine the output file name based on whether chain_id is provided
+        if chain_id is None:
+            filename = "whole_structure.png"
+        else:
+            filename = f"chain_{chain_id}.png"
+
+        fig.savefig(
+            output_path / filename,
+            dpi=300,
+            bbox_inches="tight"
+        )
+
+    if show:
+        fig.show()
+
+    return fig
+    

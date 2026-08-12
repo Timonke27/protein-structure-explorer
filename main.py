@@ -41,6 +41,11 @@ def analyze_contacts(structure,
     es.plot_contact_distribution(contact_statistics, 
                                  pdb_id=structure_id, 
                                  chain_id=chain_id)
+    
+    # plot contacts per residue
+    es.plot_contacts_per_residue(contact_statistics, 
+                                 pdb_id=structure_id, 
+                                 chain_id=chain_id)
 
 def analyze_structure(structure_id, 
                       analyze_chains = False,

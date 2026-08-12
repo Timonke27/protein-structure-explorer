@@ -258,3 +258,33 @@ def test_plot_contact_distribution(tmp_path):
     
     # Assert
     assert os.path.exists(expected_output)  # Check that the plot file exists
+
+def test_plot_contacts_per_residue(tmp_path):
+
+    """
+    Test that test_plot_contacts_per_residue generates a plot and saves it as a PNG file.
+    """
+    
+    # Arrange
+    distance_matrix = np.array([
+        [0, 5, 10],
+        [5, 0, 7], 
+        [10, 7, 0]
+        ])
+    
+    contact_matrix = es.find_contacts(distance_matrix, threshold = 8.0)
+    contact_statistics = es.calculate_contact_statistics(contact_matrix)
+    pdb_id = "1crn"
+    output_dir = tmp_path / "figures" 
+
+    expected_output = output_dir / pdb_id / "contact_counts" / "whole_structure.png"
+    
+    # Act
+    es.plot_contacts_per_residue(contact_statistics, 
+                                pdb_id=pdb_id,
+                                save=True,
+                                output_dir=output_dir,
+                                show=False)
+    
+    # Assert
+    assert os.path.exists(expected_output)  # Check that the plot file exists
