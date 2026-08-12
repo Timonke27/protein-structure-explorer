@@ -1,10 +1,15 @@
 # imports
 import os
 from Bio.PDB.Structure import Structure
-import src.explore_structure as es
 import pandas as pd
 import numpy as np
 from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
+
+import src.explore_structure as es
 
 def test_load_pdb_structure():
 
@@ -166,19 +171,21 @@ def test_plot_contact_map(tmp_path):
         [10, 7, 0]
         ])
     
-    contacts = es.find_contacts(distance_matrix, threshold = 8.0)
-    output_dir = tmp_path / "figures"
+    contact_matrix = es.find_contacts(distance_matrix, threshold = 8.0)
     pdb_id = "1crn"
+    output_dir = tmp_path / "figures" 
+
+    expected_output = output_dir / pdb_id / "contact_maps" / "whole_structure.png"
     
     # Act
-    es.plot_contact_map(contacts, 
+    es.plot_contact_map(contact_matrix, 
                         pdb_id=pdb_id,
                         save=True,
                         output_dir=output_dir,
                         show=False)
     
     # Assert
-    assert os.path.exists(f"{output_dir}/{pdb_id}/structure_contact_map.png")
+    assert os.path.exists(expected_output)  # Check that the plot file exists
 
 def test_extract_atom_coordinates_chain_filter():
     
@@ -221,3 +228,33 @@ def test_calculate_contact_statistics():
     assert contact_statistics["contacts_per_residue"].tolist() == [1, 2, 1]  # Contacts per residue is [1, 2, 1]
     assert contact_statistics["residue_with_most_contacts"] == 1  # Residue with the most contacts is at index 1
     assert contact_statistics["number_of_most_contacts"] == 2  # Number of contacts for the residue with the most contacts is 2
+
+def test_plot_contact_distribution(tmp_path):
+
+    """
+    Test that plot_contact_distribution generates a plot and saves it as a PNG file.
+    """
+    
+    # Arrange
+    distance_matrix = np.array([
+        [0, 5, 10],
+        [5, 0, 7], 
+        [10, 7, 0]
+        ])
+    
+    contact_matrix = es.find_contacts(distance_matrix, threshold = 8.0)
+    contact_statistics = es.calculate_contact_statistics(contact_matrix)
+    pdb_id = "1crn"
+    output_dir = tmp_path / "figures" 
+
+    expected_output = output_dir / pdb_id / "contact_distributions" / "whole_structure.png"
+    
+    # Act
+    es.plot_contact_distribution(contact_statistics, 
+                                pdb_id=pdb_id,
+                                save=True,
+                                output_dir=output_dir,
+                                show=False)
+    
+    # Assert
+    assert os.path.exists(expected_output)  # Check that the plot file exists

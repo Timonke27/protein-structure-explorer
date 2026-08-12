@@ -58,7 +58,7 @@ Analysis results are generated in the `output/` directory:
 
 ## Requirements
 
-* Python
+* Python 3.14.0
 * Biopython
 * NumPy
 * pandas

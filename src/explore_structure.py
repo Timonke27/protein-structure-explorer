@@ -472,9 +472,9 @@ def plot_contact_map(contact_matrix,
     
     # check if chain_id is provided
     if chain_id is None:
-        ax.set_title(f"Residue Contact Map ({pdb_id})")
+        ax.set_title(f"Residue Contact Map - {pdb_id}")
     else:
-        ax.set_title(f"Residue Contact Map ({pdb_id}, Chain {chain_id})")
+        ax.set_title(f"Residue Contact Map - {pdb_id}, Chain {chain_id}")
 
     ax.set_xlabel("Residue Index")
     ax.set_ylabel("Residue Index")
@@ -483,14 +483,14 @@ def plot_contact_map(contact_matrix,
     if save:
         
         # create output directory if not already existing
-        output_path = Path(output_dir) / pdb_id
+        output_path = Path(output_dir) / pdb_id / "contact_maps"
         output_path.mkdir(parents=True, exist_ok=True)
         
         # determine the output file name based on whether chain_id is provided
         if chain_id is None:
-            filename = "structure_contact_map.png"
+            filename = "whole_structure.png"
         else:
-            filename = f"chain_{chain_id}_contact_map.png"
+            filename = f"chain_{chain_id}.png"
 
         fig.savefig(
             output_path / filename,
@@ -499,7 +499,7 @@ def plot_contact_map(contact_matrix,
         )
 
     if show:
-        plt.show()
+        fig.show()
 
     return fig
 
@@ -581,3 +581,90 @@ def calculate_contact_statistics(contact_matrix):
     }
 
     return contact_statistics
+
+def plot_contact_distribution(contact_statistics, 
+                              pdb_id, 
+                              chain_id=None, 
+                              save=True, 
+                              output_dir=FIGURES_DIR, 
+                              show=False):
+    
+    """
+    Plot the distribution of contact counts per residue based on the contact statistics.
+
+    Parameters
+    ----------
+    contact_statistics: dict
+        Dictionary containing contact statistics, including the number of contacts per residue and the average number of contacts per residue.
+    pdb_id: str
+        PDB ID of the structure.
+    chain_id: str, optional
+        Chain ID of the structure (default is None).
+    save: bool, optional
+        Whether to save the plot as a PNG file (default is True).
+    output_dir: pathlib.Path, optional
+        Directory where the plot will be saved (default is FIGURES_DIR).
+    show: bool, optional
+        Whether to display the plot (default is False).
+
+    Returns
+    -------
+    contact_distribution_plot: matplotlib.figure.Figure
+        Matplotlib figure object containing the contact-count distribution.
+    """
+
+    # generate histogram
+    contacts_per_residue = contact_statistics["contacts_per_residue"]
+    
+    fig, ax = plt.subplots()
+    
+    ax.hist(contacts_per_residue,
+            bins=range(min(contacts_per_residue),
+                       max(contacts_per_residue) + 2),
+            align="left",
+            alpha=0.5)
+    
+    # add mean to histogram
+    average_contacts_per_residue = contact_statistics["average_contacts_per_residue"]
+    
+    ax.axvline(average_contacts_per_residue,
+               color="#1F4E79",
+               linestyle="--",
+               linewidth=2,
+               label=f"Mean: {average_contacts_per_residue:.1f}",
+               zorder=10)
+    
+    ax.legend()
+    
+    # check if chain_id is provided
+    if chain_id is None:
+        ax.set_title(f"Contact Distribution - {pdb_id}")
+    else:
+        ax.set_title(f"Contact Distribution - {pdb_id}, Chain {chain_id}")
+
+    ax.set_xlabel("Contacts per residue")
+    ax.set_ylabel("Number of residues")
+    
+    # save plot
+    if save:
+        
+        # create output directory if not already existing
+        output_path = Path(output_dir) / pdb_id / "contact_distributions"
+        output_path.mkdir(parents=True, exist_ok=True)
+        
+        # determine the output file name based on whether chain_id is provided
+        if chain_id is None:
+            filename = "whole_structure.png"
+        else:
+            filename = f"chain_{chain_id}.png"
+
+        fig.savefig(
+            output_path / filename,
+            dpi=300,
+            bbox_inches="tight"
+        )
+
+    if show:
+        fig.show()
+
+    return fig
