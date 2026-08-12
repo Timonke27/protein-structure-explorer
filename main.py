@@ -1,7 +1,7 @@
 import src.explore_structure as es
 import argparse
 
-def create_contact_map(structure, 
+def analyze_contacts(structure, 
                        structure_id, 
                        chain_id=None,
                        contact_threshold=8.0):
@@ -30,9 +30,17 @@ def create_contact_map(structure,
     ca_df = es.get_ca_coordinates(atom_df)
     distance_matrix = es.calculate_distance_matrix(ca_df)
     contact_matrix = es.find_contacts(distance_matrix, threshold=contact_threshold)
+
+    # plot contact map
     es.plot_contact_map(contact_matrix=contact_matrix, 
-                                             pdb_id=structure_id, 
-                                             chain_id=chain_id)
+                        pdb_id=structure_id, 
+                        chain_id=chain_id)
+
+    # plot contact distribution
+    contact_statistics = es.calculate_contact_statistics(contact_matrix)
+    es.plot_contact_distribution(contact_statistics, 
+                                 pdb_id=structure_id, 
+                                 chain_id=chain_id)
 
 def analyze_structure(structure_id, 
                       analyze_chains = False,
@@ -64,14 +72,14 @@ def analyze_structure(structure_id,
     report_path = es.generate_report(structure_summary)
     
     # whole structure contact map
-    create_contact_map(structure, 
+    analyze_contacts(structure, 
                        structure_id, 
                        contact_threshold=contact_threshold)
     
     # chain-specific contact maps (optional)
     if analyze_chains:
         for chain_id in structure_summary.chain_ids:
-            create_contact_map(structure, 
+            analyze_contacts(structure, 
                                structure_id, 
                                chain_id=chain_id, 
                                contact_threshold=contact_threshold)
