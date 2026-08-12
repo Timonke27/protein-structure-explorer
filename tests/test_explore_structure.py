@@ -198,3 +198,26 @@ def test_extract_atom_coordinates_chain_filter():
     # Assert
     assert type(atom_df_chain_A) == pd.DataFrame # Check that the returned object is a pandas DataFrame
     assert all(atom_df_chain_A.chain == "A")  # Check that all rows have chain_id "A"
+
+def test_calculate_contact_statistics():
+    
+    """
+    Test that calculate_contact_statistics returns the correct statistics.
+    """
+    
+    # Arrange
+    contact_matrix = np.array([
+        [False, True, False],
+        [True, False, True], 
+        [False, True, False]
+        ])
+    
+    # Act
+    contact_statistics = es.calculate_contact_statistics(contact_matrix)
+    
+    # Assert
+    assert contact_statistics["total_contacts"] == 2  # There are 2 unique contacts (1-2 and 2-3)
+    assert contact_statistics["average_contacts_per_residue"] == 4/3  # Average contacts per residue is 4/3
+    assert contact_statistics["contacts_per_residue"].tolist() == [1, 2, 1]  # Contacts per residue is [1, 2, 1]
+    assert contact_statistics["residue_with_most_contacts"] == 1  # Residue with the most contacts is at index 1
+    assert contact_statistics["number_of_most_contacts"] == 2  # Number of contacts for the residue with the most contacts is 2

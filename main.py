@@ -100,24 +100,24 @@ def main():
                       analyze_chains=args.chains,
                       contact_threshold=args.contact_threshold)
     
-if __name__ == "__main__":
-    main()
+# if __name__ == "__main__":
+#     main()
 
-# # example: 1crn
-# structure_id = "1crn"
-# # analyze_structure
-# # download and load structure
-# file_path = es.download_pdb_structure(structure_id)
-# structure = es.load_pdb_structure(file_path, structure_id)
+# example: 1crn
+structure_id = "1crn"
+# analyze_structure
+# download and load structure
+file_path = es.download_pdb_structure(structure_id)
+structure = es.load_pdb_structure(file_path, structure_id)
 
-# # report
-# structure_summary = es.summarize_structure(structure)
-# report_path = es.generate_report(structure_summary)
+# report
+structure_summary = es.summarize_structure(structure)
+report_path = es.generate_report(structure_summary)
 
-# # create contact map
-# atom_df = es.extract_atom_coordinates(structure)
-# ca_df = es.get_ca_coordinates(atom_df)
-# distance_matrix = es.calculate_distance_matrix(ca_df)
-# contact_matrix = es.find_contacts(distance_matrix, threshold=8.0)
-# es.plot_contact_map(contact_matrix=contact_matrix, 
-#                                          pdb_id=structure_id)
+# create contact map
+atom_df = es.extract_atom_coordinates(structure)
+ca_df = es.get_ca_coordinates(atom_df)
+distance_matrix = es.calculate_distance_matrix(ca_df)
+contact_matrix = es.find_contacts(distance_matrix, threshold=8.0)
+es.plot_contact_map(contact_matrix=contact_matrix, 
+                                         pdb_id=structure_id)

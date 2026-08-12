@@ -535,3 +535,49 @@ def download_pdb_structure(pdb_id, output_dir: Path = PDB_DIR) -> Path:
     )
     
     return Path(file_path)
+
+def calculate_contact_statistics(contact_matrix):
+    
+    """
+    Calculate statistics from the contact matrix, including the total number of contacts, the number of contacts per residue, the average number of contacts per residue, and the residue with the most contacts.
+
+    Parameters
+    ----------
+    contact_matrix: numpy.ndarray
+        A boolean numpy array indicating which pairs of CA atoms are in contact (True) or not (False).
+
+    Returns
+    -------
+    contact_statistics: dict
+        A dictionary containing the following statistics:
+        - "total_contacts": Total number of contacts in the contact matrix.
+        - "contacts_per_residue": Number of contacts for each residue.
+        - "average_contacts_per_residue": Average number of contacts per residue.
+        - "residue_with_most_contacts": Residue with the most contacts.
+        - "number_of_most_contacts": Number of contacts for the residue with the most contacts.
+    """
+    # calculate number of contacts for each residue
+    contacts_per_residue = np.sum(contact_matrix, axis=1)
+
+    # calculate total number of contacts (True values in the contact matrix)
+    total_contacts = contacts_per_residue.sum() // 2 # divide by 2 to account for symmetry 
+
+    # calculate average number of contacts per residue
+    average_contacts_per_residue = np.mean(contacts_per_residue)
+
+    # find residue with the most contacts
+    residue_with_most_contacts = np.argmax(contacts_per_residue)
+    
+    # find most contacts
+    number_of_most_contacts = np.max(contacts_per_residue)
+
+    # create dictionary with all statistics
+    contact_statistics = {
+        "total_contacts": total_contacts,
+        "average_contacts_per_residue": average_contacts_per_residue,
+        "contacts_per_residue": contacts_per_residue,
+        "residue_with_most_contacts": residue_with_most_contacts,
+        "number_of_most_contacts": number_of_most_contacts
+    }
+
+    return contact_statistics
