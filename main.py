@@ -17,9 +17,9 @@ def analyze_contacts(structure,
     structure_id: str
         The PDB ID of the structure.
     chain_id: str, optional
-        The chain ID of the structure (default is None).
+        The chain ID of the structure (default: None).
     contact_threshold: float, optional
-        The distance threshold for considering a contact (default is 8.0 Angstroms).
+        The distance threshold for considering a contact (default: 8.0 Å).
 
     Returns:
     --------
@@ -71,9 +71,9 @@ def analyze_structure(structure_id,
     structure_id: str
         The PDB ID of the structure to analyze.
     analyze_chains: bool, optional
-        Whether to analyze individual chains or the entire structure (default is False).
+        Whether to analyze individual chains or the entire structure (default: False).
     contact_threshold: float, optional
-        The distance threshold for considering a contact (default is 8.0 Angstroms).
+        The distance threshold for considering a contact (default: 8.0 Å).
 
     Returns:
     --------
@@ -106,21 +106,19 @@ def analyze_structure(structure_id,
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Analyze a protein structure from its PDB ID"
-        )
+        description="Analyze a protein structure from its PDB ID")
+    
     parser.add_argument("structure_id",
                         help="PDB ID of the protein structure to analyze, e.g. 1hhb")
     
     parser.add_argument("--chains",
                         action="store_true",
-                        help="Generate contact maps for individual chains as well"
-                        )
+                        help="Generate contact maps for individual chains as well")
 
-    parser.add_argument("--contact_threshold",
+    parser.add_argument("--contact-threshold",
                         type=float,
                         default=8.0,
-                        help="Distance threshold for considering a contact (default is 8.0 Angstroms)"
-                        )
+                        help="Distance threshold for considering a contact (default: 8.0 Å)")
 
     args = parser.parse_args()
 

@@ -211,7 +211,7 @@ def extract_atom_coordinates(structure, chain_id: str | None = None):
     structure: Bio.PDB.Structure.Structure
         Parsed PDB structure object.
     chain_id: str | None, optional
-        If provided, only extract atoms from the specified chain. Default is None (extract from all chains).
+        If provided, only extract atoms from the specified chain. default: None (extract from all chains).
 
     Returns
     -------
@@ -261,7 +261,7 @@ def generate_report(structure_summary, output_dir: Path = REPORTS_DIR) -> Path:
     structure_summary: StructureSummary
         StructureSummary object containing structural information. 
     output_dir: pathlib.Path
-        Directory where the report will be saved (default is REPORTS_DIR).
+        Directory where the report will be saved (default: REPORTS_DIR).
 
     Returns
     -------
@@ -409,7 +409,7 @@ def find_contacts(distance_matrix: np.ndarray, threshold: float = 8.0):
     distance_matrix: numpy.ndarray
         A pairwise Euclidean distance matrix between all CA atoms.
     threshold: float, optional
-        Distance threshold for defining contacts (default is 8.0 Å).
+        Distance threshold for defining contacts (default: 8.0 Å).
     
     Returns
     -------
@@ -445,13 +445,13 @@ def plot_contact_map(contact_matrix,
     pdb_id: str
         PDB ID of the structure.
     chain_id: str, optional
-        Chain ID of the structure (default is None).
+        Chain ID of the structure (default: None).
     save: bool, optional
-        Whether to save the plot as a PNG file (default is True).
+        Whether to save the plot as a PNG file (default: True).
     output_dir: pathlib.Path, optional
-        Directory where the plot will be saved (default is FIGURES_DIR).
+        Directory where the plot will be saved (default: FIGURES_DIR).
     show: bool, optional
-        Whether to display the plot (default is False).
+        Whether to display the plot (default: False).
     
     Returns
     -------
@@ -513,7 +513,7 @@ def download_pdb_structure(pdb_id, output_dir: Path = PDB_DIR) -> Path:
     pdb_id: str
         PDB ID of the structure to download.
     output_dir: pathlib.Path
-        Path where the downloaded PDB file will be saved (default is PDB_DIR).
+        Path where the downloaded PDB file will be saved (default: PDB_DIR).
     
     Returns
     -------
@@ -605,13 +605,13 @@ def plot_contact_distribution(contact_statistics,
     pdb_id: str
         PDB ID of the structure.
     chain_id: str, optional
-        Chain ID of the structure (default is None).
+        Chain ID of the structure (default: None).
     save: bool, optional
-        Whether to save the plot as a PNG file (default is True).
+        Whether to save the plot as a PNG file (default: True).
     output_dir: pathlib.Path, optional
-        Directory where the plot will be saved (default is FIGURES_DIR).
+        Directory where the plot will be saved (default: FIGURES_DIR).
     show: bool, optional
-        Whether to display the plot (default is False).
+        Whether to display the plot (default: False).
 
     Returns
     -------
@@ -692,13 +692,13 @@ def plot_contacts_per_residue(contact_statistics,
     pdb_id: str
         PDB ID of the structure.
     chain_id: str, optional
-        Chain ID of the structure (default is None).
+        Chain ID of the structure (default: None).
     save: bool, optional
-        Whether to save the plot as a PNG file (default is True).
+        Whether to save the plot as a PNG file (default: True).
     output_dir: pathlib.Path, optional
-        Directory where the plot will be saved (default is FIGURES_DIR).
+        Directory where the plot will be saved (default: FIGURES_DIR).
     show: bool, optional
-        Whether to display the plot (default is False).
+        Whether to display the plot (default: False).
 
     Returns
     -------
