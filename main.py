@@ -2,9 +2,9 @@ import src.explore_structure as es
 import argparse
 
 def analyze_contacts(structure, 
-                       structure_id, 
-                       chain_id=None,
-                       contact_threshold=8.0):
+                     structure_id, 
+                     chain_id=None,
+                     contact_threshold=8.0):
 
     """
     Create a contact map for the given structure and chain (if specified).
@@ -47,6 +47,18 @@ def analyze_contacts(structure,
                                  pdb_id=structure_id, 
                                  chain_id=chain_id)
 
+    # CLI messages
+    if chain_id is None:
+        analysis_name = "WHOLE STRUCTURE"
+    else:
+        analysis_name = f"CHAIN {chain_id}"
+        
+    print(f"\t{analysis_name}:")
+    print(f"\t\tContact map: {es.FIGURES_DIR / structure_id / 'contact_maps'}")
+    print(f"\t\tContact distribution: {es.FIGURES_DIR / structure_id / 'contact_distributions'}")
+    print(f"\t\tContact counts: {es.FIGURES_DIR / structure_id / 'contact_counts'}")
+          
+
 def analyze_structure(structure_id, 
                       analyze_chains = False,
                       contact_threshold=8.0):
@@ -71,23 +83,26 @@ def analyze_structure(structure_id,
     # download and load structure
     file_path = es.download_pdb_structure(structure_id)
     structure = es.load_pdb_structure(file_path, structure_id)
+    print(f"Structure '{structure_id}' downloaded and loaded successfully.")
     
     # report
     structure_summary = es.summarize_structure(structure)
     report_path = es.generate_report(structure_summary)
+    print(f"Report generated at: {report_path}")
     
-    # whole structure contact map
+    # whole structure analysis
+    print("\nStructure analysis:")
     analyze_contacts(structure, 
-                       structure_id, 
-                       contact_threshold=contact_threshold)
+                     structure_id, 
+                     contact_threshold=contact_threshold)
     
-    # chain-specific contact maps (optional)
+    # chain-specific analysis (optional)
     if analyze_chains:
         for chain_id in structure_summary.chain_ids:
             analyze_contacts(structure, 
-                               structure_id, 
-                               chain_id=chain_id, 
-                               contact_threshold=contact_threshold)
+                             structure_id, 
+                             chain_id=chain_id, 
+                             contact_threshold=contact_threshold)
 
 def main():
     parser = argparse.ArgumentParser(
@@ -108,8 +123,9 @@ def main():
                         )
 
     args = parser.parse_args()
-    
-    analyze_structure(structure_id=args.structure_id.lower(),
+
+    # run the analysis
+    analyze_structure(structure_id=args.structure_id,
                       analyze_chains=args.chains,
                       contact_threshold=args.contact_threshold)
     

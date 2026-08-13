@@ -528,12 +528,18 @@ def download_pdb_structure(pdb_id, output_dir: Path = PDB_DIR) -> Path:
     pdbl = PDBList()
     
     # download the PDB file in PDB format
+    pdb_id = pdb_id.strip().lower()  # ensure the PDB ID is in lowercase
+
     file_path = pdbl.retrieve_pdb_file(
         pdb_id,
         pdir=output_dir,
         file_format="pdb"
     )
     
+    # check if the file was downloaded successfully
+    if file_path is None:
+        raise FileNotFoundError(f"PDB structure'{pdb_id}'could not be downloaded from the RCSB PDB database.")
+
     return Path(file_path)
 
 def calculate_contact_statistics(contact_matrix):
