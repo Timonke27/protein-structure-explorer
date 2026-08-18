@@ -14,8 +14,11 @@ Protein Structure Explorer is a Python-based tool for exploring and analyzing pr
   * chain-specific information
 * Extracts atom and alpha-carbon (CA) coordinates.
 * Calculates pairwise CA distance matrices.
-* Identifies residue contacts using a configurable distance threshold.
+* Identifies residue contacts using a configurable CA distance threshold.
 * Generates and saves residue contact maps.
+* Calculates contact statistics for each residue.
+* Generates contact-count distributions.
+* Generates contact-count-per-residue plots.
 * Generates text-based structure summary reports.
 * Supports analysis of individual protein chains.
 * Provides a command-line interface for analyzing structures by PDB ID.
@@ -34,6 +37,7 @@ protein-structure-explorer/
 │   └── explore_structure.py
 ├── tests/
 │   └── test_explore_structure.py
+│   └── test_main.py
 ├── .gitignore
 ├── README.md
 ├── main.py
@@ -53,7 +57,9 @@ The `tests/` directory contains the automated tests for the project's core funct
 Analysis results are generated in the `output/` directory:
 
 * Structure summary reports are saved in `output/reports/`.
-* Contact-map figures are saved in `output/figures/<PDB_ID>/`.
+* Contact-map figures are saved in `output/figures/<PDB_ID>/contact_maps/`.
+* Contact-distribution figures are saved in `output/figures/<PDB_ID>/contact_distributions/`.
+* Contact-count figures are saved in `output/figures/<PDB_ID>/contact_counts/`.
 
 
 ## Requirements
@@ -65,7 +71,13 @@ Analysis results are generated in the `output/` directory:
 * Matplotlib
 * pytest
 
-All required packages can be installed using `requirements.txt`.
+All required packages are listed in `requirements.txt`.
+
+To verify the Python version:
+
+```bash
+python --version
+```
 
 ## Installation
 
@@ -116,6 +128,20 @@ To analyze the individual chains of a structure as well:
 python main.py 4hhb --chains
 ```
 
+To use a custom contact-distance threshold:
+
+```bash
+python main.py 1crn --contact-threshold 6.0
+```
+
+The default threshold is 8.0 Å. A custom threshold must be positive.
+
+The `--chains` and `--contact-threshold` options can also be combined.
+
+```bash
+python main.py 4hhb --chains --contact-threshold 6.0
+```
+
 The analysis pipeline:
 
 1. Downloads the requested PDB structure.
@@ -124,8 +150,11 @@ The analysis pipeline:
 4. Extracts alpha-carbon coordinates.
 5. Calculates the pairwise CA distance matrix.
 6. Identifies residue contacts using the contact-distance threshold.
-7. Generates a contact map for the complete structure.
-8. Optionally generates contact maps for each individual chain.
+7. Calculates contact statistics for each residue.
+8. Generates a contact map.
+9. Generates a contact-count distribution.
+10. Generates a contact-count-per-residue plot.
+11. Optionally repeats the contact analysis for each individual chain.
 
 ## Output
 
@@ -135,24 +164,55 @@ Structure summary reports are saved as text files in:
 output/reports/
 ```
 
-Contact maps are saved as PNG files in:
+Contact-analysis figures are organized by structure and figure type:
 
 ```text
 output/figures/<PDB_ID>/
+├── contact_maps/
+├── contact_distributions/
+└── contact_counts/
 ```
 
-For example:
+For example, analyzing `1crn` produces:
 
 ```text
 output/
 ├── figures/
 │   └── 1crn/
-│       └── structure_contact_map.png
+│       ├── contact_maps/
+│       │   └── whole_structure.png
+│       ├── contact_distributions/
+│       │   └── whole_structure.png
+│       └── contact_counts/
+│           └── whole_structure.png
 └── reports/
     └── 1crn_structure_summary.txt
 ```
 
-When chain-specific analysis is enabled, additional contact maps are generated for each chain.
+When chain-specific analysis is enabled with `--chains`, additional figures are generated using the corresponding chain ID:
+
+```text
+output/
+├── figures/
+│   └── 4hhb/
+│       ├── contact_maps/
+│       │   ├── whole_structure.png
+│       │   ├── chain_A.png
+│       │   ├── chain_B.png
+│       │   └── ...
+│       ├── contact_distributions/
+│       │   ├── whole_structure.png
+│       │   ├── chain_A.png
+│       │   ├── chain_B.png
+│       │   └── ...
+│       └── contact_counts/
+│           ├── whole_structure.png
+│           ├── chain_A.png
+│           ├── chain_B.png
+│           └── ...
+└── reports/
+    └── 4hhb_structure_summary.txt
+```
 
 ## Testing
 
@@ -164,15 +224,26 @@ Run the complete test suite from the project root:
 pytest
 ```
 
-The tests cover the main structure-loading, structure-summary, coordinate-extraction, distance-calculation, contact-identification, report-generation, and contact-map functionality.
+The tests cover structure loading, structure summaries, coordinate extraction, distance calculations, contact identification, contact statistics, report generation, contact-map plotting, contact-distribution plotting, contact-count plotting, and the main analysis workflow. Edge cases and command-line argument validation are also tested.
+
+The test files are located under:
+
+```text
+tests/
+├── test_explore_structure.py
+└── test_main.py
+```
 
 ## Version
 
-### v1.0.0 — Initial Stable Release
+### v1.1.0 — Contact Analysis and Visualization
 
-This release represents the first stable version of Protein Structure Explorer and establishes the core structure-analysis workflow for future development.
+This release expands the contact-analysis workflow with:
 
-> **Note:** This is the initial stable release (v1.0.0). Future releases may expand the structural analysis and visualization capabilities.
-
-```
-```
+* configurable contact-distance thresholds via `--contact-threshold`
+* optional chain-specific analysis via `--chains`
+* contact statistics calculations
+* contact-count-distribution plots
+* contact-count-per-residue plots
+* improved organization of generated figures
+* expanded automated test coverage
