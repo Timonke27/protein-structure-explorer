@@ -4,7 +4,8 @@ import argparse
 def analyze_contacts(structure, 
                      structure_id, 
                      chain_id=None,
-                     contact_threshold=8.0):
+                     contact_threshold=8.0,
+                     output_dir=es.FIGURES_DIR):
 
     """
     Create a contact map for the given structure and chain (if specified).
@@ -34,18 +35,21 @@ def analyze_contacts(structure,
     # plot contact map
     es.plot_contact_map(contact_matrix=contact_matrix, 
                         pdb_id=structure_id, 
-                        chain_id=chain_id)
+                        chain_id=chain_id,
+                        output_dir=output_dir)
 
     # plot contact distribution
     contact_statistics = es.calculate_contact_statistics(contact_matrix)
     es.plot_contact_distribution(contact_statistics, 
                                  pdb_id=structure_id, 
-                                 chain_id=chain_id)
+                                 chain_id=chain_id,
+                                 output_dir=output_dir)
     
     # plot contacts per residue
     es.plot_contacts_per_residue(contact_statistics, 
                                  pdb_id=structure_id, 
-                                 chain_id=chain_id)
+                                 chain_id=chain_id,
+                                 output_dir=output_dir)
 
     # CLI messages
     if chain_id is None:
@@ -54,13 +58,14 @@ def analyze_contacts(structure,
         analysis_name = f"CHAIN {chain_id}"
         
     print(f"\t{analysis_name}:")
-    print(f"\t\tContact map: {es.FIGURES_DIR / structure_id / 'contact_maps'}")
-    print(f"\t\tContact distribution: {es.FIGURES_DIR / structure_id / 'contact_distributions'}")
-    print(f"\t\tContact counts: {es.FIGURES_DIR / structure_id / 'contact_counts'}")
+    print(f"\t\tContact map: {output_dir     / structure_id / 'contact_maps'}")
+    print(f"\t\tContact distribution: {output_dir / structure_id / 'contact_distributions'}")
+    print(f"\t\tContact counts: {output_dir / structure_id / 'contact_counts'}")
           
 def analyze_structure(structure_id, 
                       analyze_chains = False,
-                      contact_threshold=8.0):
+                      contact_threshold=8.0,
+                      output_dir=es.FIGURES_DIR):
 
     """
     Analyze a protein structure by downloading it, loading it, summarizing its information, generating a report, and creating contact maps.
@@ -93,7 +98,8 @@ def analyze_structure(structure_id,
     print("\nStructure analysis:")
     analyze_contacts(structure, 
                      structure_id, 
-                     contact_threshold=contact_threshold)
+                     contact_threshold=contact_threshold,
+                     output_dir=output_dir)
     
     # chain-specific analysis (optional)
     if analyze_chains:
@@ -101,7 +107,8 @@ def analyze_structure(structure_id,
             analyze_contacts(structure, 
                              structure_id, 
                              chain_id=chain_id, 
-                             contact_threshold=contact_threshold)
+                             contact_threshold=contact_threshold,
+                             output_dir=output_dir)
 
 def main():
     parser = argparse.ArgumentParser(
@@ -123,7 +130,7 @@ def main():
 
     # check if contact threshold is valid
     if args.contact_threshold <= 0:
-        raise argparse.ArgumentTypeError("Contact threshold must be greater than 0")
+        parser.error("Contact threshold must be greater than 0")
     
     # run the analysis
     analyze_structure(structure_id=args.structure_id,

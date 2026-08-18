@@ -1,12 +1,10 @@
 # imports
-import os
 from Bio.PDB.Structure import Structure
 import pandas as pd
 import numpy as np
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
-
 import matplotlib.pyplot as plt
 
 import src.explore_structure as es
@@ -18,7 +16,7 @@ def test_load_pdb_structure():
     """
 
     # Arrange
-    file_path = es.PDB_DIR / "1crn.pdb"
+    file_path = es.PDB_DIR / "pdb1crn.ent"
     structure_id = "1crn"
 
     # Act
@@ -34,7 +32,7 @@ def test_summarize_structure_content():
     """
     
     # Arrange
-    file_path = es.PDB_DIR / "1crn.pdb"
+    file_path = es.PDB_DIR / "pdb1crn.ent"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -56,7 +54,7 @@ def test_extract_atom_coordinates():
     """
     
     # Arrange
-    file_path = es.PDB_DIR / "1crn.pdb"
+    file_path = es.PDB_DIR / "pdb1crn.ent"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -76,7 +74,7 @@ def test_generate_report_location(tmp_path):
     """
 
     # Arrange
-    file_path = es.PDB_DIR / "1crn.pdb"
+    file_path = es.PDB_DIR / "pdb1crn.ent"
     structure_id = "1crn"
     report_dir = tmp_path / "reports"
     
@@ -87,7 +85,7 @@ def test_generate_report_location(tmp_path):
     es.generate_report(structure_summary, report_dir)
 
     # Assert
-    assert os.path.exists(report_dir / f"{structure_id}_structure_summary.txt")
+    assert (report_dir / f"{structure_id}_structure_summary.txt").exists()
     
 def test_get_ca_coordinates():
 
@@ -96,7 +94,7 @@ def test_get_ca_coordinates():
     """
 
     # Arrange
-    file_path = es.PDB_DIR / "1crn.pdb"
+    file_path = es.PDB_DIR / "pdb1crn.ent"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -117,7 +115,7 @@ def test_calculate_distance_matrix():
     """
 
     # Arrange
-    file_path = es.PDB_DIR / "1crn.pdb"
+    file_path = es.PDB_DIR / "pdb1crn.ent"
     structure_id = "1crn"
     
     structure = es.load_pdb_structure(file_path, structure_id)
@@ -185,7 +183,7 @@ def test_plot_contact_map(tmp_path):
                         show=False)
     
     # Assert
-    assert os.path.exists(expected_output)  # Check that the plot file exists
+    assert (expected_output).exists()  # Check that the plot file exists
 
 def test_extract_atom_coordinates_chain_filter():
     
@@ -257,7 +255,7 @@ def test_plot_contact_distribution(tmp_path):
                                 show=False)
     
     # Assert
-    assert os.path.exists(expected_output)  # Check that the plot file exists
+    assert (expected_output).exists()  # Check that the plot file exists
 
 def test_plot_contacts_per_residue(tmp_path):
 
@@ -287,4 +285,40 @@ def test_plot_contacts_per_residue(tmp_path):
                                 show=False)
     
     # Assert
-    assert os.path.exists(expected_output)  # Check that the plot file exists
+    assert (expected_output).exists()  # Check that the plot file exists
+
+def test_get_ca_coordinates_no_ca_atoms():
+    
+    """
+    Test that get_ca_coordinates returns an empty DataFrame when there are no CA atoms.
+    """
+    
+    # Arrange
+    atom_df = pd.DataFrame({
+        "atom_name": ["N", "C", "O"],
+        "residue_name": ["ALA", "ALA", "ALA"],
+    })
+    
+    # Act
+    ca_df = es.get_ca_coordinates(atom_df)
+    
+    # Assert
+    assert isinstance(ca_df, pd.DataFrame)  # Check that the returned object is a pandas DataFrame
+    assert ca_df.empty  # Check that the DataFrame is empty
+
+def test_calculate_contact_statistics_single_residue():
+
+    """
+    Test that a single residue has zero contacts
+    """
+
+    # Arrange
+    distance_matrix = np.array([[0]])
+
+    # Act
+    contact_statistics = es.calculate_contact_statistics(distance_matrix)
+
+    # Assert
+    assert contact_statistics["contacts_per_residue"] == [0]
+    assert contact_statistics["average_contacts_per_residue"] == 0
+
