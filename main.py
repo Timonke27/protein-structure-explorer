@@ -58,7 +58,6 @@ def analyze_contacts(structure,
     print(f"\t\tContact distribution: {es.FIGURES_DIR / structure_id / 'contact_distributions'}")
     print(f"\t\tContact counts: {es.FIGURES_DIR / structure_id / 'contact_counts'}")
           
-
 def analyze_structure(structure_id, 
                       analyze_chains = False,
                       contact_threshold=8.0):
@@ -122,6 +121,10 @@ def main():
 
     args = parser.parse_args()
 
+    # check if contact threshold is valid
+    if args.contact_threshold <= 0:
+        raise argparse.ArgumentTypeError("Contact threshold must be greater than 0")
+    
     # run the analysis
     analyze_structure(structure_id=args.structure_id,
                       analyze_chains=args.chains,
